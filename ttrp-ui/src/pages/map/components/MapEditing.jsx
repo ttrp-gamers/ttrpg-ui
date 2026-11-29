@@ -3,11 +3,25 @@ import { Stage, Layer, Line } from "react-konva";
 import { useMapState } from "./../helper/useMapState";
 import { objectManagment } from "../helper/objectManagment";
 import MapBackground from "./MapBackground";
+import ObjectPalette from "./ObjectPalette";
 
-export default function MapEditing() {
+export default function MapEditing({ selectedMap }) {
   const [mapName, setMapName] = useState("");
-  const { mapState, loading, fetchMapState } = useMapState();
+  const { mapState, loading, fetchMapState, clearMapState} = useMapState();
+  const { objects } = objectManagment();
   const BACKEND_BASE_URL = "http://localhost:8080";
+
+
+  useEffect(() => {
+    if (selectedMap) {
+      setMapName(selectedMap.name);
+      fetchMapState(selectedMap.name);
+    } else {
+      // NEW: no map selected (for example after a delete), empty the canvas
+      setMapName("");
+      clearMapState();
+    }
+  }, [selectedMap]);
 
   const grid = 40;
   const mapWidth = 1000;
@@ -58,12 +72,18 @@ export default function MapEditing() {
         value={mapName}
         onChange={(e) => setMapName(e.target.value)}
       ></input>
+      {/* NEW: the label is now inside the button (it was outside before) */}
       <button
-        className="btn btn-primary"
-        onClick={() => fetchMapState(mapName)}
-        disabled={loading}
-      ></button>
-      {loading ? "Loading..." : "Load Map"}
+          className="btn btn-primary"
+          onClick={() => fetchMapState(mapName)}
+          disabled={loading}
+      >
+        {loading ? "Loading..." : "Load Map"}
+      </button>
+
+      {/* NEW: objects grouped by category */}
+      <ObjectPalette objects={objects} />
+
       <Stage width={window.innerWidth} height={window.innerHeight}>
         {/* Background Layer */}
         <Layer>
