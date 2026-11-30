@@ -8,6 +8,8 @@ export default function Navbar() {
   const { logout, user } = useAuth();
   const navigate = useNavigate();
 
+  const isAdmin = user?.role === "ADMIN";
+
   const handleLogout = () => {
     logout();
     navigate("/");
@@ -24,17 +26,19 @@ export default function Navbar() {
             Overview
           </Link>
           <Link className="nav-link" to="/character">
-            characters
+            Characters
           </Link>
           <Link className="nav-link" to="/map">
-            maps
+            Maps
           </Link>
           <Link className="nav-link" to="/profile">
-            profile
+            Profile
           </Link>
-          <Link className="nav-link" to="/admin">
-            admin
-          </Link>
+          {isAdmin && (
+            <Link className="nav-link" to="/admin">
+              Admin
+            </Link>
+          )}
         </div>
         <div className="d-flex align-items-center gap-3">
           <img
