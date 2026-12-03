@@ -12,6 +12,7 @@ export interface CharacterPayload {
   maxHp: number;
   currentHp: number;
   attributes: Record<string, any>;
+  tokenUrl?: string | null;
 }
 
 export interface CharacterResponse extends CharacterPayload {

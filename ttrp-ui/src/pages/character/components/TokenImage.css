@@ -1,0 +1,62 @@
+.token-image-dropzone {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 112px;
+  padding: 1rem;
+  border: 1px dashed var(--wood-highlight);
+  border-radius: 6px;
+  background: rgba(41, 24, 15, 0.45);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.token-image-dropzone.is-dragging {
+  border-color: var(--gold-light);
+  background: rgba(112, 68, 38, 0.45);
+}
+
+.token-image-controls {
+  display: flex;
+  flex-direction: column;
+}
+
+.token-avatar {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+  border: 2px solid var(--wood-highlight);
+  border-radius: 50%;
+  background: var(--wood-dark);
+  object-fit: cover;
+}
+
+.token-avatar-preview {
+  flex-basis: 80px;
+  width: 80px;
+  height: 80px;
+}
+
+.token-image-drag-hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: rgba(25, 14, 8, 0.82);
+  color: var(--gold-light);
+  font-weight: bold;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.token-image-dropzone.is-dragging .token-image-drag-hint {
+  opacity: 1;
+}
+
+@media (max-width: 575.98px) {
+  .token-image-dropzone {
+    align-items: flex-start;
+  }
+}
