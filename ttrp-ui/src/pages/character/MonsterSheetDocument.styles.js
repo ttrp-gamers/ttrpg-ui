@@ -1,0 +1,95 @@
+import { StyleSheet } from "@react-pdf/renderer";
+
+// js instead of CSS needed because react-pdf/renderer doesn't support CSS files
+
+const colors = {
+  black: "#111111",
+  gray: "#555555",
+  border: "#b8b8b8",
+  light: "#f5f5f5",
+  pale: "#eeeeee",
+  white: "#ffffff",
+};
+
+export default StyleSheet.create({
+  page: {
+    paddingTop: 34,
+    paddingBottom: 34,
+    paddingHorizontal: 36,
+    fontFamily: "Helvetica",
+    fontSize: 9,
+    color: colors.black,
+    backgroundColor: colors.white,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingBottom: 14,
+    marginBottom: 14,
+    borderBottom: `2pt solid ${colors.black}`,
+  },
+  tokenImage: { width: 76, height: 76, borderRadius: 38, marginRight: 14, objectFit: "cover" },
+  titleBlock: { flexGrow: 1 },
+  eyebrow: {
+    color: colors.gray,
+    fontSize: 8,
+    fontFamily: "Helvetica-Bold",
+    letterSpacing: 1,
+    textTransform: "uppercase",
+    marginBottom: 5,
+  },
+  title: { fontSize: 25, fontFamily: "Helvetica-Bold" },
+  subtitle: { color: colors.gray, fontSize: 10, marginTop: 4 },
+  section: { marginBottom: 14 },
+  sectionHeader: {
+    backgroundColor: colors.black,
+    color: colors.white,
+    fontSize: 10,
+    fontFamily: "Helvetica-Bold",
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
+    paddingVertical: 6,
+    paddingHorizontal: 9,
+    marginBottom: 8,
+    borderRadius: 3,
+  },
+  statRow: { flexDirection: "row", marginHorizontal: -4 },
+  statBox: {
+    flex: 1,
+    marginHorizontal: 4,
+    padding: 9,
+    backgroundColor: colors.pale,
+    border: `1pt solid ${colors.border}`,
+    borderRadius: 4,
+  },
+  label: {
+    color: colors.gray,
+    fontSize: 7,
+    fontFamily: "Helvetica-Bold",
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
+    marginBottom: 3,
+  },
+  statValue: { fontSize: 16, fontFamily: "Helvetica-Bold", marginTop: 2 },
+  grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4 },
+  ability: {
+    width: "16.666%",
+    marginBottom: 8,
+    paddingHorizontal: 4,
+    textAlign: "center",
+  },
+  abilityCard: {
+    padding: 8,
+    backgroundColor: colors.light,
+    border: `1pt solid ${colors.border}`,
+    borderRadius: 3,
+  },
+  abilityValue: { fontSize: 14, fontFamily: "Helvetica-Bold", marginTop: 3 },
+  bodyText: {
+    padding: 10,
+    backgroundColor: colors.light,
+    border: `1pt solid ${colors.border}`,
+    borderRadius: 3,
+    lineHeight: 1.4,
+  },
+});

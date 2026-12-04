@@ -1,8 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { MonsterService } from "../../../services/MonsterService";
+import { uploadTokenImage } from "../../../services/TokenImageService";
+import TokenImageField, { TokenAvatar } from "./TokenImage";
 import CustomRulesetBuilder from "./CustomRulesetBuilder";
 import { RulesetAttributeSections, RulesetResources } from "./CharacterFields";
+import { exportMonsterPdf } from "../monsterPdfExport";
 import {
   addCustomField as addCustomFieldToRuleset,
   addDerivedFormula as addDerivedFormulaToRuleset,
@@ -29,6 +32,7 @@ const EMPTY_MONSTER_RULESET = {
 const EMPTY_MONSTER = {
   name: "", version: "2014", source: "Custom", monsterType: "Humanoid",
   challengeRating: "", maxHp: 1, currentHp: 1, size: "Medium", alignment: "",
+  tokenUrl: null,
   armorClass: "", speed: { unit: "feet", walk: 30, burrow: 0, climb: 0, fly: 0, swim: 0 },
   abilityScores: { strength: 10, dexterity: 10, constitution: 10, intelligence: 10, wisdom: 10, charisma: 10 },
   traits: "", actions: "", notes: "", customFields: [],
@@ -128,6 +132,7 @@ function fromOpen5e(monster, version) {
 export function MonsterManager({ user, onFeedback, children }) {
   const [monsters, setMonsters] = useState([]);
   const [form, setForm] = useState(EMPTY_MONSTER);
+  const [tokenFile, setTokenFile] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [query, setQuery] = useState("");
   const [browseVersion, setBrowseVersion] = useState("2014");
@@ -148,7 +153,11 @@ export function MonsterManager({ user, onFeedback, children }) {
     return () => window.clearTimeout(timeoutId);
   }, [fetchMonsters]);
 
-  const reset = useCallback(() => { setEditingId(null); setForm({ ...EMPTY_MONSTER }); }, []);
+  const reset = useCallback(() => {
+    setEditingId(null);
+    setForm({ ...EMPTY_MONSTER });
+    setTokenFile(null);
+  }, []);
   const editMonster = useCallback((monster) => {
     const statblock = monster.statblock || {};
     setEditingId(monster.id);
@@ -166,8 +175,10 @@ export function MonsterManager({ user, onFeedback, children }) {
       customValues: statblock.customValues || {},
       customResources: statblock.customResources || {},
       name: monster.name, version: monster.version,
+      tokenUrl: monster.tokenUrl || null,
       source: monster.source || "Custom", monsterType: monster.monsterType || "",
       challengeRating: monster.challengeRating || "", maxHp: monster.maxHp, currentHp: monster.currentHp });
+    setTokenFile(null);
     document.getElementById("monster-editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
 
@@ -181,17 +192,19 @@ export function MonsterManager({ user, onFeedback, children }) {
       return;
     }
     setSaving(true);
-    const payload = {
-      name: form.name.trim(), version: form.version, source: form.source, monsterType: form.monsterType,
-      challengeRating: form.challengeRating, maxHp, currentHp,
-      statblock: {
-        ...form,
-        armorClass: form.armorClass,
-        speed: normalizeSpeed(form.speed),
-        abilityScores: normalizeAbilityScores(form.abilityScores),
-      },
-    };
     try {
+      const tokenUrl = tokenFile ? await uploadTokenImage(tokenFile) : form.tokenUrl || null;
+      const { tokenUrl: assignedTokenUrl, ...statblockForm } = { ...form, tokenUrl };
+      const payload = {
+        name: form.name.trim(), version: form.version, source: form.source, monsterType: form.monsterType,
+        challengeRating: form.challengeRating, maxHp, currentHp, tokenUrl: assignedTokenUrl,
+        statblock: {
+          ...statblockForm,
+          armorClass: form.armorClass,
+          speed: normalizeSpeed(form.speed),
+          abilityScores: normalizeAbilityScores(form.abilityScores),
+        },
+      };
       const saved = editingId ? await MonsterService.update(editingId, payload) : await MonsterService.create(payload);
       setMonsters((previous) => editingId
         ? previous.map((monster) => monster.id === saved.id ? saved : monster) : [saved, ...previous]);
@@ -199,7 +212,7 @@ export function MonsterManager({ user, onFeedback, children }) {
       reset();
     } catch (error) {
       console.error("Monster save failed:", error);
-      onFeedback("danger", error.response?.data?.message || "Failed to save monster statblock.");
+      onFeedback("danger", error.response?.data?.detail || error.response?.data?.message || "Failed to save monster statblock.");
     } finally { setSaving(false); }
   };
 
@@ -226,9 +239,13 @@ export function MonsterManager({ user, onFeedback, children }) {
 
   const value = {
     monsters, form, editingId, query, browseVersion, results, loading, saving, onFeedback,
-    setForm, setQuery, setBrowseVersion, reset, editMonster, remove, save, searchOpen5e,
+    tokenFile, setTokenFile, setForm, setQuery, setBrowseVersion, reset, editMonster, remove, save, searchOpen5e,
     fetchMonsters,
-    chooseOpen5e: (monster) => { setEditingId(null); setForm(fromOpen5e(monster, browseVersion)); },
+    chooseOpen5e: (monster) => {
+      setEditingId(null);
+      setTokenFile(null);
+      setForm(fromOpen5e(monster, browseVersion));
+    },
   };
   return <MonsterContext.Provider value={value}>{children}</MonsterContext.Provider>;
 }
@@ -241,7 +258,7 @@ export function MonsterEditor({ user }) {
   const importRef = useRef(null);
   const [searchPage, setSearchPage] = useState(1);
   const { form, editingId, query, browseVersion, results, loading, saving, setForm, setQuery,
-    setBrowseVersion, reset, save, searchOpen5e, chooseOpen5e, onFeedback } = useMonsters();
+    tokenFile, setTokenFile, setBrowseVersion, reset, save, searchOpen5e, chooseOpen5e, onFeedback } = useMonsters();
   const totalSearchPages = Math.ceil(results.length / MONSTER_RESULTS_PER_PAGE);
   const displayedSearchPage = totalSearchPages > 0
     ? Math.min(searchPage, totalSearchPages)
@@ -349,6 +366,7 @@ export function MonsterEditor({ user }) {
             <div className="col-md-4"><label className="form-label fw-semibold">System Ruleset</label><select className="form-select" value={form.version} onChange={(e) => update("version", e.target.value)}><option value="2014">D&amp;D 5e (2014)</option><option value="2024">D&amp;D 5e (2024)</option><option value="Homebrew">Homebrew / Custom</option></select></div>
             <div className="col-md-6"><label className="form-label">Maximum HP</label><input type="number" min="1" className="form-control" value={form.maxHp} onChange={(e) => update("maxHp", e.target.value)} /></div>
             <div className="col-md-6"><label className="form-label">Current HP</label><input type="number" min="0" className="form-control" value={form.currentHp} onChange={(e) => update("currentHp", e.target.value)} /></div>
+            <div className="col-12"><TokenImageField imageUrl={form.tokenUrl} file={tokenFile} onFileChange={setTokenFile} onClear={() => { setTokenFile(null); update("tokenUrl", null); }} /></div>
           </div>
           {isDndRules ? (
             <>
@@ -454,7 +472,15 @@ export function MonsterEditor({ user }) {
 }
 
 export function MonsterOverview({ user }) {
-  const { monsters, loading, results, editMonster, remove, fetchMonsters } = useMonsters();
+  const { monsters, loading, results, editMonster, remove, fetchMonsters, onFeedback } = useMonsters();
+  const handleExportPdf = async (monster) => {
+    try {
+      await exportMonsterPdf(monster);
+    } catch (error) {
+      console.error("Monster PDF export failed:", error);
+      onFeedback("danger", "Failed to export the monster statblock as PDF.");
+    }
+  };
   return (
     <div className="card shadow-sm mt-4">
       <div className="card-header bg-dark text-white d-flex justify-content-between align-items-center">
@@ -482,7 +508,7 @@ export function MonsterOverview({ user }) {
             <small>Fill out the form to create your first monster statblock.</small>
           </div>
         ) : (
-          <div className="d-flex flex-column gap-2">{monsters.map((monster) => <div className="card" key={monster.id}><div className="card-body p-2"><div className="d-flex justify-content-between align-items-start gap-2"><div><h6 className="mb-1 text-truncate">{monster.name}</h6><div className="small text-muted">{monster.monsterType || "Monster"} · CR {monster.challengeRating || "—"}</div></div><span className="badge bg-info text-dark">{monster.version}</span></div><div className="small text-muted mt-1">{monster.currentHp} / {monster.maxHp} HP · {monster.source || "Custom"}</div><div className="d-flex justify-content-end gap-2 mt-2"><button className="btn btn-sm btn-outline-primary" type="button" onClick={() => editMonster(monster)}>Edit</button><button className="btn btn-sm btn-outline-danger" type="button" onClick={() => remove(monster)}>Delete</button></div></div></div>)}</div>
+          <div className="d-flex flex-column gap-2">{monsters.map((monster) => <div className="card" key={monster.id}><div className="card-body p-2"><div className="d-flex justify-content-between align-items-start gap-2"><div className="d-flex align-items-center gap-2 min-w-0"><TokenAvatar imageUrl={monster.tokenUrl} name={monster.name} /><div className="min-w-0"><h6 className="mb-1 text-truncate">{monster.name}</h6><div className="small text-muted">{monster.monsterType || "Monster"} · CR {monster.challengeRating || "—"}</div></div></div><span className="badge bg-info text-dark">{monster.version}</span></div><div className="small text-muted mt-1">{monster.currentHp} / {monster.maxHp} HP · {monster.source || "Custom"}</div><div className="d-flex justify-content-end gap-2 mt-2"><button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => handleExportPdf(monster)}>PDF</button><button className="btn btn-sm btn-outline-primary" type="button" onClick={() => editMonster(monster)}>Edit</button><button className="btn btn-sm btn-outline-danger" type="button" onClick={() => remove(monster)}>Delete</button></div></div></div>)}</div>
         )}
       </div>
     </div>

@@ -7,6 +7,7 @@ import { useAuth } from "../auth/AuthContext";
 import { RulesetAttributeSections, RulesetResources } from "./components/CharacterFields";
 import CustomRulesetBuilder from "./components/CustomRulesetBuilder";
 import { MonsterEditor, MonsterManager, MonsterOverview } from "./components/MonsterManager";
+import TokenImageField, { TokenAvatar } from "./components/TokenImage";
 import { evaluateDerivedStats } from "./rulesets/formulaEngine";
 import {
   addCustomField as addCustomFieldToRuleset,
@@ -20,6 +21,8 @@ import {
   updateResource as updateResourceInRuleset,
 } from "./rulesets/customRulesetUtils";
 import { exportCharacterPdf } from "./pdfExport";
+import { imageFileAsDataUrl } from "./pdfUtils";
+import { uploadTokenImage } from "../../services/TokenImageService";
 
 const DEFAULT_HIT_DIE = 8;
 const SYSTEM_RULESET_LABELS = {
@@ -82,6 +85,7 @@ function createInitialForm() {
     autoCalculateHp: true,
     maxHp: 10,
     currentHp: 10,
+    tokenUrl: null,
     customRuleset: EMPTY_CUSTOM_RULESET,
   };
 }
@@ -146,6 +150,7 @@ function exportDataForForm(form, activeRuleset, derivedStats) {
     background: form.background,
     alignment: form.alignment,
     notes: form.notes,
+    tokenUrl: form.tokenUrl || null,
     level: Number(form.level) || 1,
     ruleset: activeRuleset.name,
     maxHp: hasCalculatedHp ? derivedStats.hitPoints : form.maxHp,
@@ -165,6 +170,7 @@ export default function Character() {
   const { user } = useAuth();
   const [form, setForm] = useState(createInitialForm);
   const [editingId, setEditingId] = useState(null);
+  const [tokenFile, setTokenFile] = useState(null);
   const [savedCharacters, setSavedCharacters] = useState([]);
   const [isLoadingList, setIsLoadingList] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -354,6 +360,7 @@ export default function Character() {
       customRuleset: rulesets.CUSTOM || EMPTY_CUSTOM_RULESET,
     });
     setEditingId(null);
+    setTokenFile(null);
   };
 
   const handleEdit = (character) => {
@@ -379,6 +386,7 @@ export default function Character() {
         : "");
     const savedValues = character.attributes?.values || character.attributes || {};
     setEditingId(character.id);
+    setTokenFile(null);
     setForm({
       ...createInitialForm(),
       name: character.name || "",
@@ -400,6 +408,7 @@ export default function Character() {
       resources: character.attributes?.resources || {},
       maxHp: character.maxHp ?? character.currentHp ?? 1,
       currentHp: character.currentHp ?? 1,
+      tokenUrl: character.tokenUrl || null,
       autoCalculateHp: character.attributes?.autoCalculateHp ?? rulesetKey !== "CUSTOM",
       customRuleset: ruleset,
     });
@@ -421,11 +430,9 @@ export default function Character() {
 
   const exportFormPdf = async () => {
     try {
-      await exportCharacterPdf(
-      exportDataForForm(form, activeRuleset, derivedStats),
-      activeRuleset,
-      derivedStats,
-      );
+      const character = exportDataForForm(form, activeRuleset, derivedStats);
+      if (tokenFile) character.tokenUrl = await imageFileAsDataUrl(tokenFile);
+      await exportCharacterPdf(character, activeRuleset, derivedStats);
     } catch (error) {
       console.error("Character PDF export failed:", error);
       setFeedback({ type: "danger", message: "Failed to export the character sheet as PDF." });
@@ -467,11 +474,14 @@ export default function Character() {
         values: form.values,
         resources: form.resources,
         hitDie: form.hitDie,
+        subclass: form.subclass,
         autoCalculateHp: form.autoCalculateHp,
         rulesetSchema: form.customRuleset,
       },
+      tokenUrl: form.tokenUrl || null,
     };
     try {
+      if (tokenFile) payload.tokenUrl = await uploadTokenImage(tokenFile);
       let savedCharacter;
       if (editingId) {
         savedCharacter = await CharacterService.update(editingId, payload);
@@ -480,6 +490,10 @@ export default function Character() {
         savedCharacter = await CharacterService.create(payload);
         setFeedback({ type: "success", message: `Character "${payload.name}" created and saved to account!` });
         resetForm();
+      }
+      if (editingId) {
+        setTokenFile(null);
+        setForm((previous) => ({ ...previous, tokenUrl: savedCharacter.tokenUrl || null }));
       }
       setSavedCharacters((previous) => editingId
         ? previous.map((character) => character.id === savedCharacter.id ? savedCharacter : character)
@@ -551,6 +565,17 @@ export default function Character() {
                       value={form.name}
                       onChange={(e) => setForm({ ...form, name: e.target.value })}
                       required
+                    />
+                  </div>
+                  <div className="col-12">
+                    <TokenImageField
+                      imageUrl={form.tokenUrl}
+                      file={tokenFile}
+                      onFileChange={setTokenFile}
+                      onClear={() => {
+                        setTokenFile(null);
+                        setForm((previous) => ({ ...previous, tokenUrl: null }));
+                      }}
                     />
                   </div>
                   {form.rulesetKey.startsWith("DND_5E") && (
@@ -839,7 +864,9 @@ export default function Character() {
                       >
                         <div className="card-body p-3">
                           <div className="d-flex justify-content-between align-items-start mb-2">
-                            <div>
+                            <div className="d-flex align-items-center gap-2 min-w-0">
+                              <TokenAvatar imageUrl={character.tokenUrl} name={character.name} />
+                              <div>
                               <h6 className="card-title mb-0 fw-bold">{character.name}</h6>
                               <span className="badge bg-secondary me-1">
                                 {character.characterClass || "No Archetype"} Lvl {character.level || 1}
@@ -847,6 +874,7 @@ export default function Character() {
                               <span className="badge bg-info text-dark">
                                 {character.ruleset || "Unknown"}
                               </span>
+                              </div>
                             </div>
                             <span className="badge bg-success fs-6">
                               {currentHp ?? "—"} / {maxHp ?? "—"} HP
