@@ -9,6 +9,7 @@ export interface MonsterPayload {
   maxHp: number;
   currentHp: number;
   statblock: Record<string, any>;
+  tokenUrl: string | null;
 }
 
 export interface MonsterResponse extends MonsterPayload {

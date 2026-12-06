@@ -1,4 +1,5 @@
-import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { pdfTokenImageSource, printable } from "./pdfUtils";
 
 const colors = {
   black: "#111111",
@@ -23,11 +24,14 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-end",
+    alignItems: "center",
     paddingBottom: 14,
     marginBottom: 14,
     borderBottom: `2pt solid ${colors.black}`,
   },
+  headerIdentity: { flexDirection: "row", alignItems: "center", flexGrow: 1, marginRight: 12 },
+  tokenImage: { width: 64, height: 64, borderRadius: 32, marginRight: 12, objectFit: "cover" },
+  headerText: { flexGrow: 1 },
   eyebrow: {
     color: colors.darkGray,
     fontSize: 8,
@@ -130,10 +134,6 @@ function fieldValue(character, fieldId) {
   return character.attributes?.values?.[fieldId] ?? "";
 }
 
-function printable(value) {
-  return value === null || value === undefined || value === "" ? "—" : String(value);
-}
-
 function FieldCard({ field, character }) {
   const rawValue = fieldValue(character, field.id);
   const value = printable(rawValue);
@@ -172,14 +172,18 @@ export function CharacterSheetDocument({ character, ruleset = {}, derivedStats =
   const sections = ruleset.sections || [];
   const derived = ruleset.derivedStats || [];
   const resources = ruleset.resources || [];
+  const tokenUrl = pdfTokenImageSource(character.tokenUrl);
 
   return (
     <Document title={character.name || "Character Sheet"} author="TTRP">
       <Page size="A4" style={styles.page} wrap>
         <View style={styles.header}>
-          <View>
-            <Text style={styles.eyebrow}>TTRP · Character Record</Text>
-            <Text style={styles.title}>{character.name || "Unnamed Character"}</Text>
+          <View style={styles.headerIdentity}>
+            <Image src={tokenUrl} style={styles.tokenImage} />
+            <View style={styles.headerText}>
+              <Text style={styles.eyebrow}>TTRP · Character Record</Text>
+              <Text style={styles.title}>{character.name || "Unnamed Character"}</Text>
+            </View>
           </View>
           <Text style={styles.ruleset}>
             {templateFor(attributes.rulesetKey)}
@@ -211,7 +215,7 @@ export function CharacterSheetDocument({ character, ruleset = {}, derivedStats =
                 </View>
               </>
             )}
-            {isDndRuleset && (
+            {(isDndRuleset || attributes.subclass) && (
               <View style={styles.identityCellWide}>
                 <Text style={styles.label}>Subclass</Text>
                 <Text style={styles.value}>{printable(attributes.subclass)}</Text>
