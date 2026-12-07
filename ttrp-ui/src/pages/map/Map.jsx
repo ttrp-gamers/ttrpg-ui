@@ -18,6 +18,9 @@ const handleAddAssetToMap = (asset) => {
     assetPath: asset.backgroundPath || asset.assetPath,
     gridX: 0,
     gridY: 0,
+    widthInCells: 4, 
+    heightInCells: 4, 
+    rotation: 0,    
   };
   setPlacedAssets((prev) => [...prev, newPlacedAsset]);
 };
