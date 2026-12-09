@@ -9,49 +9,56 @@ export default function MapEditing({ placedAssets, setPlacedAssets }) {
   const [mapName, setMapName] = useState("");
   const { mapState, loading, fetchMapState } = useMapState();
   const [saving, setSaving] = useState(false);
+  const [selectedInstanceId, setSelectedInstanceId] = useState(null);
+  const [isDeleteMode, setIsDeleteMode] = useState(false);
   const BACKEND_BASE_URL = "http://localhost:8080";
 
   const grid = mapState?.gridSize || 40;
   const columns = mapState?.columns || 32;
   const rows = mapState?.rows || 18;
-  const mapWidth = columns * grid; 
+  const mapWidth = columns * grid;
   const mapHeight = rows * grid;
   const frameX = (window.innerWidth - mapWidth) / 2;
   const frameY = (window.innerHeight - mapHeight) / 2;
 
-  // Populate placedAssets whenever mapState is loaded from backend
-  // src/components/MapEditing.jsx
-// src/components/MapEditing.jsx
-useEffect(() => {
-  if (mapState && mapState.objects && Array.isArray(mapState.objects)) {
-    const loadedAssets = mapState.objects.map((obj, index) => ({
-      instanceId: Date.now() + index, // Eindeutige Canvas-Instanz-ID
-      // Verschiedene mögliche Feldnamen des Backends abfangen:
-      assetId: obj.assetId || obj.id || obj.asset?.id, 
-      name: obj.name || "Asset",
-      assetPath: obj.assetPath || obj.backgroundPath,
-      gridX: obj.gridX,
-      gridY: obj.gridY,
-    }));
-    setPlacedAssets(loadedAssets);
-  }
-}, [mapState, setPlacedAssets]);
+  useEffect(() => {
+    if (mapState && mapState.objects && Array.isArray(mapState.objects)) {
+      const sortedObjects = [...mapState.objects].sort(
+        (a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0),
+      );
 
-  // Handler to post current placedAssets back to the backend
+      const loadedAssets = sortedObjects.map((obj, index) => ({
+        instanceId: Date.now() + index,
+        assetId: obj.assetId || obj.id || obj.asset?.id,
+        name: obj.name || "Asset",
+        assetPath: obj.assetPath || obj.backgroundPath,
+        gridX: obj.gridX,
+        gridY: obj.gridY,
+        widthInCells: obj.widthInCells || 4,
+        heightInCells: obj.heightInCells || 4,
+        rotation: obj.rotation || 0,
+        zIndex: obj.zIndex ?? index,
+      }));
+      setPlacedAssets(loadedAssets);
+      setSelectedInstanceId(null);
+    }
+  }, [mapState, setPlacedAssets]);
+
   const handleSaveMapState = async () => {
     if (!mapState?.id) return;
 
-      const payload = {
-        mapId: mapState.id,
-        mapObjects: placedAssets.map((item) => ({
-          // Greift auf item.assetId zu, mit Fallback auf item.id
-          assetId: item.assetId ?? item.id, 
-          gridX: item.gridX,
-          gridY: item.gridY,
-          widthInCells: 2,
-          heightInCells: 2,
-        })),
-      };
+    const payload = {
+      mapId: mapState.id,
+      mapObjects: placedAssets.map((item, idx) => ({
+        assetId: item.assetId ?? item.id,
+        gridX: item.gridX,
+        gridY: item.gridY,
+        widthInCells: item.widthInCells || 4,
+        heightInCells: item.heightInCells || 4,
+        rotation: item.rotation || 0,
+        zIndex: idx,
+      })),
+    };
 
     try {
       setSaving(true);
@@ -67,7 +74,7 @@ useEffect(() => {
 
   const linesA = [];
   const linesB = [];
-  for (let i = 0; i < mapWidth / grid; i++) {
+  for (let i = 0; i <= mapWidth / grid; i++) {
     const x = frameX + i * grid;
     linesA.push(
       <Line
@@ -76,7 +83,7 @@ useEffect(() => {
         stroke={"black"}
         opacity={0.4}
         points={[x, frameY, x, frameY + mapHeight]}
-      />
+      />,
     );
   }
   for (let i = 0; i <= mapHeight / grid; i++) {
@@ -88,16 +95,71 @@ useEffect(() => {
         stroke={"black"}
         opacity={0.4}
         points={[frameX, y, frameX + mapWidth, y]}
-      />
+      />,
     );
   }
 
-  const handleUpdatePosition = (instanceId, gridX, gridY) => {
+  // Generalized update handler for position, size, and rotation
+  const handleUpdateAsset = (instanceId, updates) => {
     setPlacedAssets((prev) =>
       prev.map((item) =>
-        item.instanceId === instanceId ? { ...item, gridX, gridY } : item
-      )
+        item.instanceId === instanceId ? { ...item, ...updates } : item,
+      ),
     );
+  };
+
+  const handleAssetClick = (instanceId) => {
+    if (isDeleteMode) {
+      setPlacedAssets((prev) =>
+        prev.filter((item) => item.instanceId !== instanceId),
+      );
+      if (selectedInstanceId === instanceId) {
+        setSelectedInstanceId(null);
+      }
+    } else {
+      setSelectedInstanceId(instanceId);
+    }
+  };
+
+  // Inside MapEditing.jsx
+
+  const handleChangeOrder = (direction) => {
+    if (!selectedInstanceId) return;
+
+    setPlacedAssets((prev) => {
+      const index = prev.findIndex(
+        (item) => item.instanceId === selectedInstanceId,
+      );
+      if (index === -1) return prev;
+
+      const updated = [...prev];
+      const [selectedItem] = updated.splice(index, 1);
+
+      if (direction === "front") {
+        updated.push(selectedItem);
+      } else if (direction === "back") {
+        updated.unshift(selectedItem);
+      } else if (direction === "forward") {
+        const newIndex = Math.min(updated.length, index + 1);
+        updated.splice(newIndex, 0, selectedItem);
+      } else if (direction === "backward") {
+        const newIndex = Math.max(0, index - 1);
+        updated.splice(newIndex, 0, selectedItem);
+      }
+
+      return updated;
+    });
+  };
+
+  // Deselect transformer when clicking empty background or grid lines
+  const checkDeselect = (e) => {
+    const clickedOnEmpty =
+      e.target === e.target.getStage() ||
+      e.target.className === "Line" ||
+      e.target.attrs.id === "map-background";
+    if (clickedOnEmpty) {
+      setSelectedInstanceId(null);
+    }
   };
 
   const fullImageUrl = mapState?.backgroundPath
@@ -128,9 +190,56 @@ useEffect(() => {
         >
           {saving ? "Saving..." : "Save State"}
         </button>
+        <button
+          className={isDeleteMode ? "btn btn-danger" : "btn btn-outline-danger"}
+          onClick={() => {
+            setIsDeleteMode((prev) => !prev);
+            setSelectedInstanceId(null);
+          }}
+          style={{ marginLeft: "8px" }}
+        >
+          {isDeleteMode ? "Delete Mode: ON (Click asset)" : "Delete Mode"}
+        </button>
+        {selectedInstanceId && !isDeleteMode && (
+          <>
+            <button
+              className="btn btn-secondary"
+              onClick={() => handleChangeOrder("front")}
+              style={{ marginLeft: "8px" }}
+            >
+              Bring to Front
+            </button>
+            <button
+              className="btn btn-outline-secondary"
+              onClick={() => handleChangeOrder("forward")}
+              style={{ marginLeft: "4px" }}
+            >
+              Bring Forward
+            </button>
+            <button
+              className="btn btn-outline-secondary"
+              onClick={() => handleChangeOrder("backward")}
+              style={{ marginLeft: "4px" }}
+            >
+              Send Backward
+            </button>
+            <button
+              className="btn btn-secondary"
+              onClick={() => handleChangeOrder("back")}
+              style={{ marginLeft: "4px" }}
+            >
+              Send to Back
+            </button>
+          </>
+        )}
       </div>
 
-      <Stage width={window.innerWidth} height={window.innerHeight}>
+      <Stage
+        width={window.innerWidth}
+        height={window.innerHeight}
+        onMouseDown={checkDeselect}
+        onTouchStart={checkDeselect}
+      >
         <Layer>
           <MapBackground
             frameX={frameX}
@@ -152,7 +261,11 @@ useEffect(() => {
               frameX={frameX}
               frameY={frameY}
               grid={grid}
-              onUpdatePosition={handleUpdatePosition}
+              isSelected={
+                !isDeleteMode && item.instanceId === selectedInstanceId
+              }
+              onSelect={() => handleAssetClick(item.instanceId)}
+              onUpdateAsset={handleUpdateAsset}
             />
           ))}
         </Layer>

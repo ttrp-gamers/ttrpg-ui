@@ -1,55 +1,136 @@
-import React from "react";
-import { Image } from "react-konva";
+import React, { useRef, useEffect } from "react";
+import { Image, Transformer } from "react-konva";
 import useImage from "use-image";
 
-export default function PlacedAsset({ item, frameX, frameY, grid, onUpdatePosition }) {
+export default function PlacedAsset({
+  item,
+  frameX,
+  frameY,
+  grid,
+  isSelected,
+  onSelect,
+  onUpdateAsset,
+}) {
   const BACKEND_BASE_URL = "http://localhost:8080";
-  
-  // Format asset path safely
-  const formattedPath = item.assetPath
-    ? item.assetPath.startsWith("/") ? item.assetPath : `/${item.assetPath}`
-    : "";
-    
-  const [image] = useImage(formattedPath ? `${BACKEND_BASE_URL}${formattedPath}` : "");
-  
-  const itemWidth = 80;
-  const itemHeight = 80;
+  const shapeRef = useRef();
+  const trRef = useRef();
 
-  // Initial top-left screen position derived from grid cell coordinates
-  const initialX = frameX + (item.gridX * grid + grid / 2) - itemWidth / 2;
-  const initialY = frameY + (item.gridY * grid + grid / 2) - itemHeight / 2;
+  const formattedPath = item.assetPath
+    ? item.assetPath.startsWith("/")
+      ? item.assetPath
+      : `/${item.assetPath}`
+    : "";
+
+  const [image] = useImage(
+    formattedPath ? `${BACKEND_BASE_URL}${formattedPath}` : ""
+  );
+
+  // Use dynamic cell size from item (defaults to 2x2 = 80x80)
+  const widthInCells = item.widthInCells || 4;
+  const heightInCells = item.heightInCells || 4;
+  const itemWidth = widthInCells * grid;
+  const itemHeight = heightInCells * grid;
+
+  // Center-based positioning (offsetX/Y makes rotation spin around the center of the image)
+  const centerX = frameX + item.gridX * grid + grid / 2;
+  const centerY = frameY + item.gridY * grid + grid / 2;
+
+  useEffect(() => {
+    if (isSelected && trRef.current && shapeRef.current) {
+      trRef.current.nodes([shapeRef.current]);
+      trRef.current.getLayer().batchDraw();
+    }
+  }, [isSelected]);
 
   return (
-    <Image
-      image={image}
-      x={initialX}
-      y={initialY}
-      width={itemWidth}
-      height={itemHeight}
-      draggable
-      onDragEnd={(e) => {
-        // 1. Center point relative to map origin
-        const centerX = e.target.x() - frameX + itemWidth / 2;
-        const centerY = e.target.y() - frameY + itemHeight / 2;
+    <>
+      <Image
+        ref={shapeRef}
+        image={image}
+        x={centerX}
+        y={centerY}
+        width={itemWidth}
+        height={itemHeight}
+        offsetX={itemWidth / 2}
+        offsetY={itemHeight / 2}
+        rotation={item.rotation || 0}
+        draggable
+        onClick={onSelect}
+        onTap={onSelect}
+        onDragEnd={(e) => {
+          // Calculate discrete grid cell from center point
+          const relX = e.target.x() - frameX;
+          const relY = e.target.y() - frameY;
 
-        // 2. Discrete Grid Cell Indices
-        const gridX = Math.floor(centerX / grid);
-        const gridY = Math.floor(centerY / grid);
+          const gridX = Math.floor(relX / grid);
+          const gridY = Math.floor(relY / grid);
 
-        // 3. Pixel position for snapped center
-        const snappedCenterX = gridX * grid + grid / 2;
-        const snappedCenterY = gridY * grid + grid / 2;
+          const snappedCenterX = frameX + gridX * grid + grid / 2;
+          const snappedCenterY = frameY + gridY * grid + grid / 2;
 
-        // 4. Update parent state
-        onUpdatePosition(item.instanceId, gridX, gridY);
+          onUpdateAsset(item.instanceId, { gridX, gridY });
 
-        // 5. Animate to top-left coordinate for Konva
-        e.target.to({
-          x: frameX + snappedCenterX - itemWidth / 2,
-          y: frameY + snappedCenterY - itemHeight / 2,
-          duration: 0.1,
-        });
-      }}
-    />
+          e.target.to({
+            x: snappedCenterX,
+            y: snappedCenterY,
+            duration: 0.1,
+          });
+        }}
+        onTransformEnd={() => {
+          const node = shapeRef.current;
+          const scaleX = node.scaleX();
+          const scaleY = node.scaleY();
+
+          // Reset scale back to 1
+          node.scaleX(1);
+          node.scaleY(1);
+
+          // Snap new dimensions to whole grid cells (minimum 1 cell)
+          const newWidthInCells = Math.max(
+            1,
+            Math.round((node.width() * scaleX) / grid)
+          );
+          const newHeightInCells = Math.max(
+            1,
+            Math.round((node.height() * scaleY) / grid)
+          );
+
+          const relX = node.x() - frameX;
+          const relY = node.y() - frameY;
+          const gridX = Math.floor(relX / grid);
+          const gridY = Math.floor(relY / grid);
+
+          onUpdateAsset(item.instanceId, {
+            gridX,
+            gridY,
+            widthInCells: newWidthInCells,
+            heightInCells: newHeightInCells,
+            rotation: node.rotation(),
+          });
+        }}
+      />
+
+      {isSelected && (
+        <Transformer
+          ref={trRef}
+          flipEnabled={false}
+          keepRatio={true} // Prevents stretching
+          rotateEnabled={true} // Allows rotation
+          enabledAnchors={[
+            "top-left",
+            "top-right",
+            "bottom-left",
+            "bottom-right",
+          ]}
+          boundBoxFunc={(oldBox, newBox) => {
+            // Minimum size of 1 grid cell (40px)
+            if (Math.abs(newBox.width) < grid || Math.abs(newBox.height) < grid) {
+              return oldBox;
+            }
+            return newBox;
+          }}
+        />
+      )}
+    </>
   );
 }
