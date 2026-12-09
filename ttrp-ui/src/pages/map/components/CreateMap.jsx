@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { MapService } from "../../../services/MapService";
 
-export default function CreateMap({ onMapCreated }){
+export default function CreateMap({ onMapCreated }) {
   const [mapName, setMapName] = useState("");
   const [backgrounds, setBackgrounds] = useState([]);
   const [selectedBackgroundId, setSelectedBackgroundId] = useState("");
+
   useEffect(() => {
     MapService.getBackgrounds().then((data) => {
       const bgList = data || [];
@@ -24,12 +25,12 @@ export default function CreateMap({ onMapCreated }){
     const name = mapName.trim();
 
     const payload = {
-      mapName: mapName.trim(),
+      mapName: name,
       backgroundId: Number(selectedBackgroundId),
     };
 
     try {
-      await MapService.createMap(payload); // NEW: no variable, the backend returns 204 (empty)
+      await MapService.createMap(payload);
       onMapCreated?.(name);
       setMapName("");
     } catch (err) {
