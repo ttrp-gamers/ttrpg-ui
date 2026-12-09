@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { MapService } from "../../../services/MapService";
 
-export default function MapList({ refreshKey, selectedMap, onSelectMap }) {
+export default function MapList({ refreshKey, selectedMap, onSelectMap, onMapDeleted }) {
   const [maps, setMaps] = useState([]);
   const [loading, setLoading] = useState(true);
 

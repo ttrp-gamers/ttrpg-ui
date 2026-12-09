@@ -1,6 +1,7 @@
 // src/components/AssetManagment.jsx
 import { useState, useEffect } from "react";
 import { MapService } from "../../../services/MapService";
+import ObjectPalette from "./ObjectPalette";
 
 export default function AssetManagment({ onSelectAsset }) {
   const [objects, setObjects] = useState([]);
@@ -10,7 +11,7 @@ export default function AssetManagment({ onSelectAsset }) {
   useEffect(() => {
     MapService.getObjects()
       .then((data) => {
-        setObjects(data);
+        setObjects(data || []);
         setLoading(false);
       })
       .catch((err) => {
@@ -24,21 +25,9 @@ export default function AssetManagment({ onSelectAsset }) {
   if (error) return <p>{error}</p>;
 
   return (
-    <div >
+    <div>
       <h2>Object Assets</h2>
-      {objects.length === 0 ? (
-        <p>No objects available.</p>
-      ) : (
-        <ul style={{ listStyle: "none", padding: 0, cursor: "pointer" }}>
-          {objects.map((obj) => (
-            <li 
-              key={obj.id} 
-              onClick={() => onSelectAsset(obj)}
-            >{obj.name}
-            </li>
-          ))}
-        </ul>
-      )}
+      <ObjectPalette objects={objects} onSelect={onSelectAsset} />
     </div>
   );
 }

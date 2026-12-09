@@ -182,19 +182,6 @@ export default function MapEditing({
   return (
     <>
       <div style={{ top: 10, right: 10, zIndex: 10 }}>
-        <input
-          type="text"
-          placeholder="your map name"
-          value={mapName}
-          onChange={(e) => setMapName(e.target.value)}
-        />
-        <button
-          className="btn btn-primary"
-          onClick={() => fetchMapState(mapName)}
-          disabled={loading}
-        >
-          {loading ? "Loading..." : "Load Map"}
-        </button>
         <button
           className="btn btn-success"
           onClick={handleSaveMapState}
