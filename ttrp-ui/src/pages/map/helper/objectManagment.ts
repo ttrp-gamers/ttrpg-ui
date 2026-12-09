@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MapService } from "../../../services/MapService";
 
 export function objectManagment() {
-  const [objects, setObjects] = useState(null);
+  const [objects, setObjects] = useState([]);
   const [loading, setLoading] = useState(false);
 
   const fetchObjects = async () => {
@@ -12,11 +12,15 @@ export function objectManagment() {
       setObjects(data || null);
     } catch (err) {
       console.error("Failed to fetch map state:", err);
-      alert("Map state not found.");
+      alert("Could not load objects.");
     } finally {
       setLoading(false);
     }
   };
 
-  return { objects, loading };
+  useEffect(() => {
+    fetchObjects();
+  }, []);
+
+  return { objects, loading, fetchObjects }; // NEW: fetchObjects is returned too
 }

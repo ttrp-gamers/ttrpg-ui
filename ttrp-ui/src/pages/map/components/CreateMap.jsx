@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { MapService } from "../../../services/MapService";
 
-export default function CreateMap() {
+export default function CreateMap({ onMapCreated }) {
   const [mapName, setMapName] = useState("");
   const [backgrounds, setBackgrounds] = useState([]);
   const [selectedBackgroundId, setSelectedBackgroundId] = useState("");
+
   useEffect(() => {
     MapService.getBackgrounds().then((data) => {
       const bgList = data || [];
@@ -21,17 +22,24 @@ export default function CreateMap() {
       return;
     }
 
+    const name = mapName.trim();
+
     const payload = {
-      mapName: mapName.trim(),
+      mapName: name,
       backgroundId: Number(selectedBackgroundId),
     };
 
     try {
-      const createdMap = await MapService.createMap(payload);
+      await MapService.createMap(payload);
+      onMapCreated?.(name);
       setMapName("");
     } catch (err) {
       console.error("Failed to create map:", err);
-      alert("Failed to create map.");
+      if (err.response?.status === 409) {
+        alert("You already have a map with this name. Please choose another one.");
+      } else {
+        alert("Failed to create map.");
+      }
     }
   };
 
@@ -41,6 +49,7 @@ export default function CreateMap() {
         padding: "16px",
         border: "1px solid #ccc",
         marginBottom: "16px",
+        color: "#f5e6c8",
       }}
     >
       <h3>Create New Map</h3>
@@ -52,6 +61,7 @@ export default function CreateMap() {
           value={mapName}
           onChange={(e) => setMapName(e.target.value)}
           placeholder="e.g. Goblin Cave"
+          style={{ background: "#fff", color: "#000" }}
         />
       </div>
 

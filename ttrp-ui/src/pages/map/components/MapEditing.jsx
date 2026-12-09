@@ -5,13 +5,30 @@ import { MapService } from "../../../services/MapService";
 import MapBackground from "./MapBackground";
 import PlacedAsset from "./PlacedAsset";
 
-export default function MapEditing({ placedAssets, setPlacedAssets }) {
+export default function MapEditing({
+  selectedMap,
+  placedAssets,
+  setPlacedAssets,
+}) {
   const [mapName, setMapName] = useState("");
-  const { mapState, loading, fetchMapState } = useMapState();
+  const { mapState, loading, fetchMapState, clearMapState } = useMapState();
   const [saving, setSaving] = useState(false);
   const [selectedInstanceId, setSelectedInstanceId] = useState(null);
   const [isDeleteMode, setIsDeleteMode] = useState(false);
   const BACKEND_BASE_URL = "http://localhost:8080";
+
+  // Load or clear map whenever the user selects/deletes a map in MapList
+  useEffect(() => {
+    if (selectedMap) {
+      setMapName(selectedMap.name);
+      fetchMapState(selectedMap.name);
+    } else {
+      setMapName("");
+      clearMapState?.();
+      setPlacedAssets([]);
+      setSelectedInstanceId(null);
+    }
+  }, [selectedMap]);
 
   const grid = mapState?.gridSize || 40;
   const columns = mapState?.columns || 32;
@@ -99,7 +116,6 @@ export default function MapEditing({ placedAssets, setPlacedAssets }) {
     );
   }
 
-  // Generalized update handler for position, size, and rotation
   const handleUpdateAsset = (instanceId, updates) => {
     setPlacedAssets((prev) =>
       prev.map((item) =>
@@ -120,8 +136,6 @@ export default function MapEditing({ placedAssets, setPlacedAssets }) {
       setSelectedInstanceId(instanceId);
     }
   };
-
-  // Inside MapEditing.jsx
 
   const handleChangeOrder = (direction) => {
     if (!selectedInstanceId) return;
@@ -151,7 +165,6 @@ export default function MapEditing({ placedAssets, setPlacedAssets }) {
     });
   };
 
-  // Deselect transformer when clicking empty background or grid lines
   const checkDeselect = (e) => {
     const clickedOnEmpty =
       e.target === e.target.getStage() ||
