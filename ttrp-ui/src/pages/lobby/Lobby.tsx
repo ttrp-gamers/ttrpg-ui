@@ -18,7 +18,7 @@ export default function LobbyPage({ currentUserId }: LobbyPageProps) {
     useEffect(() => {
         if (lobbyId === null) return;
 
-        Socket.connect();
+        // the socket itself is opened by AppLayout
         Socket.watch(lobbyId);
 
         let hasJoined = false;

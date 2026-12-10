@@ -49,6 +49,11 @@ export const LiveConnectionService = {
     return response.data;
   },
 
+  // game master only; ends the session if it's live
+  delete: async (liveConnectionId: number): Promise<void> => {
+    await api.delete(`/v1/live-connections/${liveConnectionId}`);
+  },
+
   sendInvite: async (liveConnectionId: number, receiverId: number): Promise<LiveConnectionInviteResponse> => {
     const response = await api.post("/v1/live-connection-invites", { liveConnectionId, receiverId });
     return response.data;

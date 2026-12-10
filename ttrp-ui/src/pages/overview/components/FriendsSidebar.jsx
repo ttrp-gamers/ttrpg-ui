@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { FriendService } from "../../../services/FriendService";
+import { Socket } from "../../../services/Socket";
 
 const STATUS = {
   ONLINE: { label: "Online", rank: 0 },
@@ -76,6 +77,26 @@ export default function FriendsSidebar() {
       .finally(() => !ignore && setLoading(false));
     return () => {
       ignore = true;
+    };
+  }, []);
+
+  // live status: the backend pushes { userId, status } whenever a friend's status changes
+  useEffect(() => {
+    const offPresence = Socket.onQueueEvent("presence", ({ userId, status }) => {
+      setFriends((list) =>
+        list.map((friend) => (friend.friendUserId === userId ? { ...friend, friendStatus: status } : friend)),
+      );
+    });
+    // updates sent while the socket was down are lost, so reload the list on every (re)connect
+    const offState = Socket.onState((connected) => {
+      if (!connected) return;
+      FriendService.getFriends()
+        .then(setFriends)
+        .catch((err) => setError(errorText(err)));
+    });
+    return () => {
+      offPresence();
+      offState();
     };
   }, []);
 

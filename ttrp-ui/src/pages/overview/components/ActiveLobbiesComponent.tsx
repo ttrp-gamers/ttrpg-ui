@@ -23,6 +23,7 @@ export const ActiveLobbiesComponent: React.FC<ActiveLobbiesComponentProps> = ({
   const [outgoing, setOutgoing] = useState<LiveConnectionInviteResponse[]>([]);
   const [loading, setLoading] = useState(false);
   const [deletingLobbyId, setDeletingLobbyId] = useState<number | null>(null);
+  const [error, setError] = useState("");
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -67,8 +68,26 @@ export const ActiveLobbiesComponent: React.FC<ActiveLobbiesComponentProps> = ({
     }
   };
 
-  const handleDeleteLobby = (lobbyId: number, lobbyName: string) => {
-    /// TODO: Delete Lobby endpoint -> Maybe classic API?
+  const handleDeleteLobby = async (lobbyId: number, lobbyName: string) => {
+    if (!window.confirm(`Delete "${lobbyName}"? Everyone in it will be kicked out and its invites are removed.`)) {
+      return;
+    }
+    setDeletingLobbyId(lobbyId);
+    setError("");
+    try {
+      await LiveConnectionService.delete(lobbyId);
+      // the backend already ended the session, so no Socket.leave needed
+      if (activeLobbyId === lobbyId) {
+        onSelectLobby(null);
+      }
+      await loadAll();
+    } catch (err) {
+      // backend errors come back as a ProblemDetail ({ detail })
+      const detail = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail;
+      setError(detail ?? "Could not delete the lobby.");
+    } finally {
+      setDeletingLobbyId(null);
+    }
   };
 
   const handleAccept = async (inviteId: number) => {
@@ -95,6 +114,12 @@ export const ActiveLobbiesComponent: React.FC<ActiveLobbiesComponentProps> = ({
           {loading ? "Refreshing..." : "Refresh"}
         </button>
       </div>
+
+      {error && (
+        <p className="active-lobbies__error" role="alert">
+          {error}
+        </p>
+      )}
 
       <section className="active-lobbies__section">
         {lobbies.length === 0 ? (
