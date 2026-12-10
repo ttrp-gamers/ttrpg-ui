@@ -11,9 +11,14 @@ export interface LiveConnectionResponse {
   live: boolean;
 }
 
+export interface LiveConnection {
+  id: number;
+  name: string;
+}
+
 export interface LiveConnectionInviteResponse {
   id: number;
-  liveConnection: { id: number; name: string };
+  liveConnection: LiveConnection;
   sender: UserSummary;
   receiver: UserSummary;
   status: LiveConnectionInviteStatus;
@@ -47,7 +52,7 @@ export const LiveConnectionService = {
     return response.data;
   },
 
-  acceptInvite: async (inviteId: number): Promise<LiveConnectionResponse> => {
+  acceptInvite: async (inviteId: number): Promise<LiveConnectionInviteResponse> => {
     const response = await api.post(`/v1/live-connection-invites/${inviteId}/accept`);
     return response.data;
   },

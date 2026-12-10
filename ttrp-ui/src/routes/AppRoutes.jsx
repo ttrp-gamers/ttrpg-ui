@@ -1,13 +1,15 @@
-import { Routes, Route } from "react-router-dom";
+import {Routes, Route, Navigate} from "react-router-dom";
 
 import Auth from "../pages/auth/Auth.jsx";
 import AuthLayout from "../layouts/AuthLayout.jsx";
 import AppLayout from "../layouts/AppLayout.jsx";
-import Overview from "../pages/overview/Overview.jsx";
+import Overview from "../pages/overview/Overview.tsx";
 import Character from "../pages/character/Character.jsx";
 import Profile from "../pages/profile/Profile.jsx";
 import Admin from "../pages/admin/Admin.tsx";
 import Map from "../pages/map/Map.jsx";
+import Lobby from "../pages/lobby/Lobby.tsx";
+import LobbyPlayers from "../pages/lobby/lobbyTabs/LobbyPlayers.jsx";
 
 export default function AppRoutes() {
   return (
@@ -24,6 +26,15 @@ export default function AppRoutes() {
         <Route path="/overview" element={<Overview />} />
         <Route path="/character" element={<Character />} />
         <Route path="/map" element={<Map />} />
+
+          <Route path="/lobby/:lobbyId" element={<Lobby />}>
+              <Route element={<Navigate to="players" replace />} />
+              <Route path="players" element={<LobbyPlayers />} />
+
+              <Route path="characters" element={<Character />} />
+              <Route path="map" element={<Map />} />
+          </Route>
+
       </Route>
     </Routes>
 

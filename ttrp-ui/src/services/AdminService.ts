@@ -8,8 +8,8 @@ export const AdminService = {
         const appendQueryValue = (prefix: string, qv?: QueryValue<any>) => {
             if (qv && qv.value !== null && qv.value !== undefined && qv.value !== '') {
                 params.append(`${prefix}.value`, String(qv.value));
-                if (qv.operators) {
-                    params.append(`${prefix}.operators`, qv.operators);
+                if (qv.operator) {
+                    params.append(`${prefix}.operators`, qv.operator);
                 }
                 if (qv.ascending !== undefined) {
                     params.append(`${prefix}.ascending`, String(qv.ascending));

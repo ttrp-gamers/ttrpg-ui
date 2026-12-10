@@ -1,0 +1,60 @@
+.active-player {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.7rem;
+    border-radius: 6px;
+    border: 1px solid var(--lobby-panel-border, #3a2b22);
+    background-color: var(--lobby-surface, #1b1410);
+    font-size: 0.875rem;
+}
+
+.active-player--self {
+    border-color: rgba(200, 155, 60, 0.55);
+    background-color: rgba(92, 61, 40, 0.28);
+}
+
+.active-player__identity {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.active-player__name {
+    font-weight: 600;
+    color: var(--lobby-text, #f3ece2);
+}
+
+.active-player__you {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--lobby-icon-gold, #c89b3c);
+}
+
+.active-player__meta {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+}
+
+.active-player__role {
+    font-size: 0.75rem;
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+    background-color: rgba(243, 236, 226, 0.08);
+    color: rgba(243, 236, 226, 0.85);
+}
+
+.active-player__status {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+    border: 1px solid var(--lobby-panel-border, #3a2b22);
+    color: var(--lobby-icon-gold, #c89b3c);
+    background-color: rgba(200, 155, 60, 0.1);
+}

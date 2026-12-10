@@ -1,0 +1,101 @@
+:root {
+    --navbar-height: 56px; /* Adjust to match your Navbar height */
+    --lobby-sidebar-bg: #261912;      /* Dark brown rail */
+    --lobby-sidebar-border: #3d281d;
+    --lobby-icon-light: #f5efe6;      /* Light icon color */
+    --lobby-tab-active-bg: #5c3d28;   /* Light brown active tab */
+    --lobby-icon-gold: #c89b3c;       /* Darkish-gold active icon */
+    --lobby-surface: #1b1410;
+    --lobby-panel-border: #3a2b22;
+    --lobby-text: #f3ece2;
+}
+
+.lobby-shell {
+    display: grid;
+    grid-template-columns: 64px 1fr 340px;
+    height: calc(100vh - var(--navbar-height));
+    min-height: 0;
+    overflow: hidden;
+    background-color: var(--lobby-surface);
+    color: var(--lobby-text);
+}
+
+/* Narrow leftbound vertical rail */
+.lobby-rail {
+    background-color: var(--lobby-sidebar-bg);
+    border-right: 1px solid var(--lobby-sidebar-border);
+    padding: 0.5rem 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 0;
+}
+
+.lobby-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.lobby-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* Square icon buttons */
+.lobby-icon-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background-color: transparent;
+    color: var(--lobby-icon-light);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.lobby-icon-btn:hover {
+    background-color: rgba(245, 239, 230, 0.08);
+}
+
+.lobby-icon-btn.is-active,
+.lobby-icon-btn.active {
+    background-color: var(--lobby-tab-active-bg);
+    color: var(--lobby-icon-gold);
+    border-color: rgba(200, 155, 60, 0.45);
+}
+
+.lobby-icon-btn svg {
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    fill: none;
+}
+
+/* Main tab content area */
+.lobby-main {
+    min-width: 0;
+    min-height: 0;
+    padding: 1rem;
+    overflow-y: auto;
+}
+
+/* Right-hand chat panel */
+.lobby-chat-pane {
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    border-left: 1px solid var(--lobby-panel-border);
+    padding: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
