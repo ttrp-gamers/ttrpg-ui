@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Socket } from "../../../services/Socket";
+import { LiveConnectionService } from "../../../services/LiveConnectionService";
 import type { LobbyChatMessage, LiveConnectionEvent } from "./lobby.types";
 import { ChatMsgComponent } from "./ChatMsgComponent";
 import "./LobbyChatComponent.css";
@@ -14,7 +15,7 @@ export const LobbyChatComponent: React.FC<LobbyChatComponentProps> = ({ lobbyId,
   const [draft, setDraft] = useState("");
   const [connected, setConnected] = useState<boolean>(Socket.isConnected());
   const bottomRef = useRef<HTMLDivElement | null>(null);
-  // userId -> username, learned from chat messages (JOINED / LEFT events only carry the id)
+  // userId -> username, from the participants endpoint and chat messages (JOINED / LEFT only carry the id)
   const knownNames = useRef(new Map<number, string>());
 
   useEffect(() => {
@@ -32,6 +33,32 @@ export const LobbyChatComponent: React.FC<LobbyChatComponentProps> = ({ lobbyId,
     }
 
     Socket.watch(lobbyId);
+
+    let ignore = false;
+    // fills knownNames with everyone currently in the lobby
+    const loadNames = () =>
+      LiveConnectionService.getParticipants(lobbyId)
+        .then((participants) => {
+          participants.forEach((p) => knownNames.current.set(p.userId, p.username));
+        })
+        .catch((err) => console.error("Failed to load lobby participants", err));
+
+    const addSystemMessage = (content: string) =>
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `${Date.now()}-${Math.random()}`,
+          senderUsername: "System",
+          content,
+          timestamp: new Date().toLocaleTimeString(),
+          chatFlare: "SYSTEM",
+        },
+      ]);
+
+    const nameOf = (userId: number | null) =>
+      userId === null ? "A player" : (knownNames.current.get(userId) ?? `Player #${userId}`);
+
+    loadNames();
 
     const unsubscribe = Socket.onLobbyEvent<LiveConnectionEvent>(lobbyId, (event) => {
       if (!event) return;
@@ -55,29 +82,21 @@ export const LobbyChatComponent: React.FC<LobbyChatComponentProps> = ({ lobbyId,
         return;
       }
 
-      // JOINED / LEFT only carry a userId, so use a name we've seen in chat if we have one
-      const actor =
-        event.userId === null ? "A player" : (knownNames.current.get(event.userId) ?? `Player #${event.userId}`);
-      const content =
-        event.type === "JOINED"
-          ? `${actor} joined the lobby.`
-          : event.type === "LEFT"
-            ? `${actor} left the lobby.`
-            : "The game master ended the session.";
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `${Date.now()}-${Math.random()}`,
-          senderUsername: "System",
-          content,
-          timestamp: new Date().toLocaleTimeString(),
-          chatFlare: "SYSTEM",
-        },
-      ]);
+      // JOINED / LEFT only carry a userId. Someone who just joined isn't in knownNames yet,
+      // so reload the participants first; someone who left was already in it.
+      if (event.type === "JOINED") {
+        loadNames().then(() => {
+          if (!ignore) addSystemMessage(`${nameOf(event.userId)} joined the lobby.`);
+        });
+      } else if (event.type === "LEFT") {
+        addSystemMessage(`${nameOf(event.userId)} left the lobby.`);
+      } else if (event.type === "ENDED") {
+        addSystemMessage("The game master ended the session.");
+      }
     });
 
     return () => {
+      ignore = true;
       unsubscribe();
       Socket.unwatch(lobbyId);
     };

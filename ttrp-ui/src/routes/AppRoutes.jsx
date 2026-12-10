@@ -1,4 +1,4 @@
-import {Routes, Route, Navigate} from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 
 import Auth from "../pages/auth/Auth.jsx";
 import AuthLayout from "../layouts/AuthLayout.jsx";
@@ -27,19 +27,14 @@ export default function AppRoutes() {
         <Route path="/character" element={<Character />} />
         <Route path="/map" element={<Map />} />
 
-          <Route path="/lobby/:lobbyId" element={<Lobby />}>
-              <Route element={<Navigate to="players" replace />} />
-              <Route path="players" element={<LobbyPlayers />} />
+        <Route path="/lobby/:lobbyId" element={<Lobby />}>
+          <Route index element={<Navigate to="players" replace />} />
+          <Route path="players" element={<LobbyPlayers />} />
 
-              <Route path="characters" element={<Character />} />
-              <Route path="map" element={<Map />} />
-          </Route>
-
+          <Route path="characters" element={<Character />} />
+          <Route path="map" element={<Map />} />
+        </Route>
       </Route>
     </Routes>
-
-
   );
 }
-
-

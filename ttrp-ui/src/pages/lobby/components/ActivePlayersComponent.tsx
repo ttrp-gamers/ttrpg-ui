@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Socket } from "../../../services/Socket";
+import { LiveConnectionService } from "../../../services/LiveConnectionService";
 import type { LobbyPlayer, LiveConnectionEvent } from "./lobby.types";
 import { ActivePlayerComponent } from "./ActivePlayerComponent";
 import "./ActivePlayersComponent.css"
@@ -21,52 +22,46 @@ export const ActivePlayersComponent: React.FC<ActivePlayersComponentProps> = ({ 
 
         Socket.watch(lobbyId);
 
+        // The backend is the source of truth for who's in the lobby: load it once, then
+        // reload whenever someone joins or leaves (the events only carry a userId).
+        let ignore = false;
+        let latestRequest = 0;
+        const loadParticipants = () => {
+            const request = ++latestRequest;
+            LiveConnectionService.getParticipants(lobbyId)
+                .then((participants) => {
+                    // drop stale responses when two reloads overlap
+                    if (ignore || request !== latestRequest) return;
+                    const next = new Map<number, LobbyPlayer>();
+                    participants.forEach((p) =>
+                        next.set(p.userId, { userId: p.userId, username: p.username, role: p.role, status: "IN_GAME" }),
+                    );
+                    setPlayers(next);
+                })
+                .catch((err) => console.error("Failed to load lobby participants", err));
+        };
+
+        loadParticipants();
+
         const unsubscribe = Socket.onLobbyEvent<LiveConnectionEvent>(lobbyId, (event) => {
             if (!event) return;
 
             if (event.type === "ENDED") {
                 setPlayers(new Map());
-                return;
-            }
-
-            const userId = event.userId;
-            if (userId === null) return;
-
-            if (event.type === "JOINED") {
-                setPlayers((prev) => {
-                    const next = new Map(prev);
-                    next.set(userId, {
-                        userId,
-                        // JOINED only carries the id; keep a name we already know, otherwise a placeholder
-                        username: prev.get(userId)?.username ?? `Player #${userId}`,
-                        status: "IN_GAME",
-                    });
-                    return next;
-                });
-            } else if (event.type === "LEFT") {
-                setPlayers((prev) => {
-                    const next = new Map(prev);
-                    next.delete(userId);
-                    return next;
-                });
-            } else if (event.type === "CHAT" && event.payload) {
-                // a chat message tells us the sender's real name
-                const sender = event.payload.sender;
-                setPlayers((prev) => {
-                    const next = new Map(prev);
-                    next.set(userId, {
-                        userId,
-                        ...prev.get(userId),
-                        username: sender,
-                        status: "IN_GAME",
-                    });
-                    return next;
-                });
+            } else if (event.type === "JOINED" || event.type === "LEFT") {
+                loadParticipants();
             }
         });
 
+        // after a reconnect we may have missed JOINED / LEFT events
+        const unsubscribeState = Socket.onState((connected) => {
+            if (connected) loadParticipants();
+        });
+
         return () => {
+            ignore = true;
             unsubscribe();
+            unsubscribeState();
             Socket.unwatch(lobbyId);
         };
     }, [lobbyId]);

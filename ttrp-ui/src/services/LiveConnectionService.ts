@@ -16,6 +16,13 @@ export interface LiveConnection {
   name: string;
 }
 
+// someone currently in a live connection (joined over the socket)
+export interface LiveConnectionParticipant {
+  userId: number;
+  username: string;
+  role: LiveConnectionRole;
+}
+
 export interface LiveConnectionInviteResponse {
   id: number;
   liveConnection: LiveConnection;
@@ -29,6 +36,11 @@ export interface LiveConnectionInviteResponse {
 export const LiveConnectionService = {
   list: async (): Promise<LiveConnectionResponse[]> => {
     const response = await api.get("/v1/live-connections");
+    return response.data;
+  },
+
+  getParticipants: async (liveConnectionId: number): Promise<LiveConnectionParticipant[]> => {
+    const response = await api.get(`/v1/live-connections/${liveConnectionId}/participants`);
     return response.data;
   },
 
