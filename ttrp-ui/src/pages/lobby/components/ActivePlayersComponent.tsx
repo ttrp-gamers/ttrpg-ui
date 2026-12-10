@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Socket } from "../../../services/Socket";
-import type { LobbyPlayer, LobbyMessagePayload } from "./lobby.types";
+import type { LobbyPlayer, LiveConnectionEvent } from "./lobby.types";
 import { ActivePlayerComponent } from "./ActivePlayerComponent";
 import "./ActivePlayersComponent.css"
 
@@ -11,7 +11,7 @@ interface ActivePlayersComponentProps {
 
 export const ActivePlayersComponent: React.FC<ActivePlayersComponentProps> = ({ lobbyId, currentUserId }) => {
 
-    const [players, setPlayers] = useState(new Map());
+    const [players, setPlayers] = useState(new Map<number, LobbyPlayer>());
 
     useEffect(() => {
         if (lobbyId === null) {
@@ -21,35 +21,45 @@ export const ActivePlayersComponent: React.FC<ActivePlayersComponentProps> = ({ 
 
         Socket.watch(lobbyId);
 
-        const unsubscribe = Socket.onLobbyEvent<LobbyMessagePayload>(lobbyId, (payload) => {
-            if (!payload) return;
+        const unsubscribe = Socket.onLobbyEvent<LiveConnectionEvent>(lobbyId, (event) => {
+            if (!event) return;
 
-            if (Array.isArray(payload.players)) {
-                const next = new Map<number, LobbyPlayer>();
-                payload.players.forEach((p) => next.set(p.userId, p));
-                setPlayers(next);
+            if (event.type === "ENDED") {
+                setPlayers(new Map());
                 return;
             }
 
-            const userId = payload.userId ?? payload.senderId;
-            const username = payload.username ?? payload.senderUsername;
-            if (userId === undefined) return;
+            const userId = event.userId;
+            if (userId === null) return;
 
-            if (payload.type === "JOIN") {
+            if (event.type === "JOINED") {
                 setPlayers((prev) => {
                     const next = new Map(prev);
                     next.set(userId, {
                         userId,
-                        username: username ?? `User #${userId}`,
-                        role: payload.role,
-                        status: payload.status ?? "ONLINE",
+                        // JOINED only carries the id; keep a name we already know, otherwise a placeholder
+                        username: prev.get(userId)?.username ?? `Player #${userId}`,
+                        status: "IN_GAME",
                     });
                     return next;
                 });
-            } else if (payload.type === "LEAVE") {
+            } else if (event.type === "LEFT") {
                 setPlayers((prev) => {
                     const next = new Map(prev);
                     next.delete(userId);
+                    return next;
+                });
+            } else if (event.type === "CHAT" && event.payload) {
+                // a chat message tells us the sender's real name
+                const sender = event.payload.sender;
+                setPlayers((prev) => {
+                    const next = new Map(prev);
+                    next.set(userId, {
+                        userId,
+                        ...prev.get(userId),
+                        username: sender,
+                        status: "IN_GAME",
+                    });
                     return next;
                 });
             }
