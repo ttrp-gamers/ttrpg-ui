@@ -1,0 +1,36 @@
+.active-players {
+    background-color: var(--lobby-sidebar-bg, #261912);
+    border: 1px solid var(--lobby-panel-border, #3a2b22);
+    border-radius: 8px;
+    padding: 1rem;
+    color: var(--lobby-text, #f3ece2);
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.active-players__title {
+    margin: 0;
+    padding-bottom: 0.45rem;
+    border-bottom: 1px solid var(--lobby-panel-border, #3a2b22);
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--lobby-icon-gold, #c89b3c);
+}
+
+.active-players__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.active-players__empty {
+    margin: 0;
+    font-size: 0.85rem;
+    opacity: 0.65;
+    font-style: italic;
+}
+
