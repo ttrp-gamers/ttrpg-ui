@@ -18,11 +18,16 @@ export function useMapState() {
       setMapState(data || null);
     } catch (err) {
       console.error("Failed to fetch map state:", err);
-      alert("Map state not found.");
+      const status = err.response?.status;
+      if (status === 404) alert("Map not found.");
+      else if (status === 401 || status === 403) alert("Your login expired. Please log in again.");
+      else alert(`Could not load the map (error ${status ?? "network"}).`);
     } finally {
       setLoading(false);
     }
   };
 
-  return { mapState, loading, fetchMapState };
+  const clearMapState = () => setMapState(null);
+
+  return { mapState, loading, fetchMapState, clearMapState };
 }

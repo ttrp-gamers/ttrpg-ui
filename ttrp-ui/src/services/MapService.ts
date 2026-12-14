@@ -16,6 +16,10 @@ export const MapService = {
     return response.data;
   },
 
+  deleteMap: async (mapId) => {
+    await api.delete(`/v1/map/${mapId}`);
+  },
+
   createMap: async (mapRequest) => {
     const response = await api.post("/v1/map", mapRequest);
     return response.data;
