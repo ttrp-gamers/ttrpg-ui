@@ -61,6 +61,7 @@ export default function ImportExportAssets() {
   };
   return (
     <div>
+              <h3>Import Maps & Assets</h3>
        <div>
         <label>Upload custom background</label>
         <br/>
@@ -70,8 +71,8 @@ export default function ImportExportAssets() {
           onChange={(e) => setBgName(e.target.value)}></input>
         <br/>
         <input type="file" accept="image/*" onChange={(e) => setBgFile(e.target.files[0])}></input>
+        <br/>
         <button onClick={handleUploadBg} disabled={loadingBg}>{loadingBg ? "Uploading..." : "Upload Background"}</button>
-        
        </div>
        <div>
         <label style={{ fontWeight: "bold" }}>Upload custom object</label>

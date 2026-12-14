@@ -44,14 +44,7 @@ export default function CreateMap({ onMapCreated }) {
   };
 
   return (
-    <div
-      style={{
-        padding: "16px",
-        border: "1px solid #ccc",
-        marginBottom: "16px",
-        color: "#f5e6c8",
-      }}
-    >
+    <div>
       <h3>Create New Map</h3>
 
       <div style={{ marginBottom: "10px" }}>
@@ -61,7 +54,7 @@ export default function CreateMap({ onMapCreated }) {
           value={mapName}
           onChange={(e) => setMapName(e.target.value)}
           placeholder="e.g. Goblin Cave"
-          style={{ background: "#fff", color: "#000" }}
+          className="form-control"
         />
       </div>
 

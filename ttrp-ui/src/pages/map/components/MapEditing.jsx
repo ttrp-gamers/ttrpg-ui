@@ -4,6 +4,7 @@ import { useMapState } from "./../helper/useMapState";
 import { MapService } from "../../../services/MapService";
 import MapBackground from "./MapBackground";
 import PlacedAsset from "./PlacedAsset";
+import "../Map.css";
 
 export default function MapEditing({
   selectedMap,
@@ -35,8 +36,8 @@ export default function MapEditing({
   const rows = mapState?.rows || 18;
   const mapWidth = columns * grid;
   const mapHeight = rows * grid;
-  const frameX = (window.innerWidth - mapWidth) / 2;
-  const frameY = (window.innerHeight - mapHeight) / 2;
+  const frameX = 0;
+  const frameY = 0;
 
   useEffect(() => {
     if (mapState && mapState.objects && Array.isArray(mapState.objects)) {
@@ -165,12 +166,20 @@ export default function MapEditing({
     });
   };
 
-  const checkDeselect = (e) => {
-    const clickedOnEmpty =
-      e.target === e.target.getStage() ||
-      e.target.className === "Line" ||
-      e.target.attrs.id === "map-background";
-    if (clickedOnEmpty) {
+const checkDeselect = (e) => {
+    const clickedStage = e.target === e.target.getStage();
+    const clickedGridLine = e.target.className === "Line";
+    const clickedBackground =
+      e.target.attrs.id === "map-background" ||
+      e.target.getLayer()?.index === 0;
+
+    if (clickedStage || clickedGridLine || clickedBackground) {
+      setSelectedInstanceId(null);
+    }
+  };
+
+  const handleOutsideClick = (e) => {
+    if (!e.target.closest("button") && !e.target.closest(".konvajs-content")) {
       setSelectedInstanceId(null);
     }
   };
@@ -180,8 +189,8 @@ export default function MapEditing({
     : null;
 
   return (
-    <>
-      <div style={{ top: 10, right: 10, zIndex: 10 }}>
+    <div onMouseDown={handleOutsideClick}>
+      <div className="d-flex align-items-center justify-content-center">
         <button
           className="btn btn-success"
           onClick={handleSaveMapState}
@@ -232,11 +241,11 @@ export default function MapEditing({
             </button>
           </>
         )}
-      </div>
-
+        </div>
+        <div className="d-flex align-items-center justify-content-center">
       <Stage
-        width={window.innerWidth}
-        height={window.innerHeight}
+        width={mapWidth}
+        height={mapHeight}
         onMouseDown={checkDeselect}
         onTouchStart={checkDeselect}
       >
@@ -270,6 +279,7 @@ export default function MapEditing({
           ))}
         </Layer>
       </Stage>
-    </>
+        </div>
+    </div>
   );
 }

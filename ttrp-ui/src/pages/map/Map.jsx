@@ -45,16 +45,18 @@ export default function Map() {
   };
 
   return (
-    <div className="map-page-container">
-      <ImportExportAssets />
-      <MapList
-        refreshKey={refreshKey}
-        selectedMap={selectedMap}
-        onSelectMap={handleSelectMap}
-        onMapDeleted={handleMapDeleted}
-      />
-      <CreateMap onMapCreated={handleMapCreated} />
-      <AssetManagment onSelectAsset={handleAddAssetToMap} />
+    <div className="mapPage">
+      <div className="map-top-bar justify-content-center">
+        <ImportExportAssets />
+        <MapList
+          refreshKey={refreshKey}
+          selectedMap={selectedMap}
+          onSelectMap={handleSelectMap}
+          onMapDeleted={handleMapDeleted}
+        />
+        <CreateMap onMapCreated={handleMapCreated} />
+        <AssetManagment onSelectAsset={handleAddAssetToMap} />
+      </div>
       <MapEditing
         selectedMap={selectedMap}
         placedAssets={placedAssets}

@@ -35,11 +35,9 @@ export default function MapList({ refreshKey, selectedMap, onSelectMap, onMapDel
   };
 
   return (
-    <div
-      className="map-list-container"
-      style={{ padding: "16px", zIndex: 10, position: "relative", color: "#f5e6c8",}}
-    >
-      <h1>Your maps</h1>
+         
+    <div>
+       <h3>Your maps</h3>
       <button onClick={fetchMaps} className="btn btn-primary">
         Refresh List
       </button>
