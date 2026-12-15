@@ -4,6 +4,8 @@ import { LiveConnectionService } from "../../../services/LiveConnectionService";
 import type { LobbyChatMessage, LiveConnectionEvent } from "./lobby.types";
 import { ChatMsgComponent } from "./ChatMsgComponent";
 import "./LobbyChatComponent.css";
+import { CHAT_COMMANDS, ChatCommand } from "./chat.commands";
+import { CommandSuggestions } from "./CommandSuggestions";
 
 interface LobbyChatComponentProps {
   lobbyId: number | null;
@@ -108,14 +110,37 @@ export const LobbyChatComponent: React.FC<LobbyChatComponentProps> = ({ lobbyId,
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
+    const text = draft.trim();
     if (lobbyId === null || !draft.trim() || !connected) return;
-    Socket.chat(lobbyId, draft.trim());
+
+    if (text.startsWith("/")) {
+      processCommand(text, lobbyId);
+    } else {
+      Socket.chat(lobbyId, draft.trim());
+    }
     setDraft("");
+  };
+
+  const processCommand = (text: string, lobbyId: number) => {
+    const [first, ...args] = text.slice(1).split(/\s+/);
+    const name = first.toLowerCase();
+    const cmd: ChatCommand | undefined = CHAT_COMMANDS.find((c) => c.name === name);
+    if (!cmd) {
+      console.warn(`Unknown command: /${name}`);
+      return;
+    }
+
+    cmd.execute(args, {
+      sendMessage: (msg) => Socket.chat(lobbyId, msg),
+    });
   };
 
   if (lobbyId === null) {
     return <div>Select or join a lobby to open chat.</div>;
   }
+
+  const showCommands = draft.startsWith("/") && !draft.includes(" ");
+  const suggestedCommands = draft.slice(1).toLowerCase();
 
   return (
     <div className="lobby-chat">
@@ -128,7 +153,7 @@ export const LobbyChatComponent: React.FC<LobbyChatComponentProps> = ({ lobbyId,
         })}
         <div ref={bottomRef} className="lobby-chat__bottom-anchor" />
       </div>
-
+      {showCommands && <CommandSuggestions />}
       <form onSubmit={handleSend} className="lobby-chat__form">
         <input
           type="text"
