@@ -1,31 +1,37 @@
 @import "tailwindcss";
 
 :root {
-       --wood-dark: #24130d;
-       --wood: #422719;
-       --wood-light: #704426;
-       --wood-highlight: #98643b;
-       --gold: #f6c66b;
-       --gold-light: #ffe4a3;
-       --orange: #e58b32;
-       --text: #fff0d5;
-       --muted: #d0b995;
-       --bronze: #b17b43;
-       --wood-deep: #2b170e;
-       --status-online: #7ccf6a;
+  --wood-dark: #24130d;
+  --wood: #422719;
+  --wood-light: #704426;
+  --wood-highlight: #98643b;
+  --gold: #f6c66b;
+  --gold-light: #ffe4a3;
+  --orange: #e58b32;
+  --text: #fff0d5;
+  --muted: #d0b995;
+  --bronze: #b17b43;
+  --wood-deep: #2b170e;
+  --status-online: #7ccf6a;
 }
-html, body {
+
+body .card {
+  color: var(--text);
+  /* ...rest of your existing body .card rules... */
+}
+
+body .card-body {
+  color: var(--text);
+  /* ...rest of your existing body .card-body rules... */
+}
+
+html,
+body {
   margin: 0;
   padding: 0;
   min-height: 100vh;
-  
-  /* 1. Prevent background tiling */
-  background-repeat: no-repeat;
-  
-  /* 2. Stretch gradient to fill screen height or fix it to viewport */
-  background-attachment: fixed;
-  
-  /* 3. Your dual gradient styling */
+  color: var(--text);
+  font-family: Georgia, "Times New Roman", serif;
   background:
     radial-gradient(
       ellipse at top,
@@ -38,4 +44,340 @@ html, body {
       #28170f 45%,
       #170d08
     );
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* Loading & Page Headers */
+.rpg-loading-text,
+.character-rulesets-loading {
+  color: #fff7e7;
+  text-shadow: 0 1px 2px #1a0d08;
+}
+
+.rpg-page-header,
+.character-page > .d-flex:first-child {
+  border-bottom: 1px solid rgba(246, 198, 107, 0.45);
+  padding-bottom: 1rem;
+}
+
+.rpg-page-header h2,
+.character-page > .d-flex:first-child h2 {
+  margin: 0 0 0.3rem;
+  text-shadow:
+    2px 2px 0 #32190c,
+    0 0 10px rgba(255, 174, 65, 0.2);
+}
+
+.rpg-page-header p,
+.character-page > .d-flex:first-child p {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+/* Typography & Utilities */
+body h2,
+body h5,
+body h6,
+body .card-title,
+body strong {
+  color: var(--gold-light);
+}
+
+body .text-muted,
+body .text-secondary {
+  color: var(--muted) !important;
+}
+
+body section > h6 {
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid rgba(152, 100, 59, 0.55);
+  color: var(--gold) !important;
+  letter-spacing: 0.06em;
+}
+
+body .border,
+body hr {
+  border-color: rgba(152, 100, 59, 0.62) !important;
+}
+
+body .bg-light {
+  background-color: rgba(112, 68, 38, 0.32) !important;
+  color: var(--text);
+}
+
+body code {
+  color: var(--gold-light);
+}
+
+/* Wood-Grain Cards */
+body .card {
+  overflow: hidden;
+  border: 3px solid #b17b43;
+  border-radius: 10px;
+  background:
+    repeating-linear-gradient(
+      2deg,
+      transparent 0,
+      rgba(20, 9, 4, 0.15) 3px,
+      transparent 7px,
+      rgba(255, 202, 125, 0.035) 12px
+    ),
+    linear-gradient(
+      110deg,
+      #382014 0%,
+      #58351f 20%,
+      #3a2115 45%,
+      #684127 70%,
+      #321b11 100%
+    );
+  box-shadow:
+    inset 0 0 0 3px #2b170e,
+    inset 0 0 0 5px rgba(246, 198, 107, 0.28),
+    inset 0 0 25px rgba(12, 5, 2, 0.65),
+    0 8px 25px rgba(0, 0, 0, 0.5) !important;
+}
+
+body .card .card {
+  border: 1px solid #9a6b43;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 2px rgba(31, 15, 8, 0.45),
+    inset 0 0 12px rgba(0, 0, 0, 0.25) !important;
+}
+
+body .card-header {
+  margin: 0.25rem;
+  border: 0;
+  border-bottom: 1px solid rgba(246, 198, 107, 0.45);
+  background: transparent !important;
+  color: var(--gold-light) !important;
+}
+
+body .card-body {
+  margin: 0 0.25rem 0.25rem;
+  border-radius: 4px;
+  background:
+    linear-gradient(rgba(66, 39, 25, 0.82), rgba(36, 19, 13, 0.94)),
+    repeating-linear-gradient(
+      8deg,
+      rgba(152, 100, 59, 0.08) 0,
+      rgba(152, 100, 59, 0.08) 1px,
+      transparent 1px,
+      transparent 7px
+    );
+}
+
+/* Forms & Inputs */
+body input,
+body select,
+body textarea,
+body .alert {
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+body .form-label,
+body .form-check-label {
+  color: var(--gold-light);
+  font-size: 0.82rem;
+}
+
+body .form-control,
+body .form-select {
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.4),
+    0 1px 0 rgba(255, 220, 160, 0.08);
+  border-color: var(--wood-highlight);
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(
+      2deg,
+      transparent 0,
+      rgba(255, 218, 165, 0.025) 4px,
+      transparent 8px
+    ),
+    #29180f;
+  color: var(--text);
+}
+
+body .form-control:focus,
+body .form-select:focus {
+  border-color: var(--gold);
+  background-color: rgba(19, 11, 7, 0.92);
+  color: var(--text);
+  box-shadow: 0 0 0 0.2rem rgba(246, 198, 107, 0.2);
+}
+
+body .form-control::placeholder {
+  color: var(--muted);
+}
+
+body .form-select option {
+  background: var(--wood-dark);
+  color: var(--text);
+}
+
+body .form-check-input {
+  border-color: var(--wood-highlight);
+  background-color: var(--wood-dark);
+}
+
+body .form-check-input:checked {
+  border-color: var(--gold);
+  background-color: var(--wood-light);
+}
+
+body input[type="number"] {
+  color-scheme: dark;
+}
+
+body input[type="number"]::-webkit-inner-spin-button,
+body input[type="number"]::-webkit-outer-spin-button {
+  opacity: 1;
+  filter: sepia(1) saturate(2) hue-rotate(345deg) brightness(1.25);
+}
+
+body input[type="number"]:hover::-webkit-inner-spin-button,
+body input[type="number"]:focus::-webkit-inner-spin-button {
+  filter: sepia(1) saturate(3) hue-rotate(345deg) brightness(1.55);
+}
+
+/* Pagination */
+body .page-link {
+  border-color: var(--wood-highlight);
+  background: #29180f;
+  color: var(--gold-light);
+  box-shadow: none;
+}
+
+body .page-item.active .page-link {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--wood-dark);
+  font-weight: bold;
+}
+
+body .page-item.disabled .page-link {
+  border-color: rgba(152, 100, 59, 0.45);
+  background: rgba(41, 24, 15, 0.65);
+  color: var(--muted);
+}
+
+/* Badges */
+body .badge.bg-secondary {
+  background-color: var(--wood-highlight) !important;
+  color: var(--gold-light);
+}
+
+body .badge.bg-info {
+  background-color: var(--gold) !important;
+  color: var(--wood-dark) !important;
+}
+
+body .badge.bg-success {
+  background-color: #5d813d !important;
+  color: #fff7e7;
+}
+
+/* Buttons */
+body .btn-primary {
+  color: #2c180b;
+  background:
+    linear-gradient(180deg, rgba(255, 245, 190, 0.35), transparent 45%),
+    linear-gradient(135deg, #f8d17a, #d98a32 55%, #b96324);
+  border-color: #f7d58d;
+  box-shadow:
+    inset 0 0 0 1px rgba(91, 46, 16, 0.2),
+    0 3px 0 #673618,
+    0 5px 10px rgba(0, 0, 0, 0.3);
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: bold;
+  letter-spacing: 0.3px;
+}
+
+body .btn-primary:hover,
+body .btn-primary:focus {
+  color: #2c180b;
+  border-color: var(--gold-light);
+  background:
+    linear-gradient(180deg, rgba(255, 245, 190, 0.45), transparent 45%),
+    linear-gradient(135deg, #f8d17a, #e59a3e 55%, #c7752b);
+  box-shadow:
+    inset 0 0 0 1px rgba(91, 46, 16, 0.2),
+    0 4px 0 #673618,
+    0 0 12px rgba(246, 198, 107, 0.2);
+  transform: translateY(-1px);
+}
+
+body .btn-primary:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #673618;
+}
+
+body .btn-outline-primary,
+body .btn-outline-secondary,
+body .btn-outline-light {
+  border-color: var(--gold);
+  color: var(--gold-light);
+  background: rgba(41, 24, 15, 0.45);
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: bold;
+}
+
+body .btn-outline-primary:hover,
+body .btn-outline-secondary:hover,
+body .btn-outline-light:hover {
+  border-color: var(--gold-light);
+  background-color: var(--wood-light);
+  color: #fff8e9;
+  box-shadow: 0 0 12px rgba(246, 198, 107, 0.2);
+}
+
+body .btn-outline-danger {
+  border-color: #d88469;
+  color: #f0b19c;
+  background: rgba(67, 24, 17, 0.4);
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: bold;
+}
+
+body .btn-outline-danger:hover {
+  background-color: #8f3f2c;
+  color: #fff3ed;
+}
+
+body .btn:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+
+body .btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Alerts & Close Button */
+body .alert {
+  border-radius: 4px;
+  border-color: var(--wood-highlight);
+  background-color: rgba(66, 39, 25, 0.9);
+  color: var(--text);
+}
+
+body .alert-success {
+  border-color: #719c4d;
+}
+
+body .alert-danger {
+  border-color: #c26a53;
+}
+
+body .alert-light {
+  background-color: rgba(112, 68, 38, 0.38) !important;
+  color: var(--muted);
+}
+
+body .btn-close {
+  filter: sepia(1) saturate(2) brightness(1.5);
 }

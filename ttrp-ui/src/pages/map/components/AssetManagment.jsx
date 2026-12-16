@@ -21,13 +21,16 @@ export default function AssetManagment({ onSelectAsset }) {
       });
   }, []);
 
-  if (loading) return <p>Loading objects...</p>;
-  if (error) return <p>{error}</p>;
-
   return (
-    <div>
-      <h2>Object Assets</h2>
-      <ObjectPalette objects={objects} onSelect={onSelectAsset} />
+    <div className="card">
+      <div className="card-body">
+        <h5 className="card-title">Object Assets</h5>
+        {loading && <p className="rpg-loading-text mb-0">Loading objects...</p>}
+        {error && <div className="alert alert-danger mb-0">{error}</div>}
+        {!loading && !error && (
+          <ObjectPalette objects={objects} onSelect={onSelectAsset} />
+        )}
+      </div>
     </div>
   );
 }

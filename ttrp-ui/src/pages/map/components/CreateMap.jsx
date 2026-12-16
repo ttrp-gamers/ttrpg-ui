@@ -44,36 +44,44 @@ export default function CreateMap({ onMapCreated }) {
   };
 
   return (
-    <div>
-      <h3>Create New Map</h3>
+    <div className="card">
+      <div className="card-body">
+        <h5 className="card-title">Create New Map</h5>
 
-      <div style={{ marginBottom: "10px" }}>
-        <label>Map Name: </label>
-        <input
-          type="text"
-          value={mapName}
-          onChange={(e) => setMapName(e.target.value)}
-          placeholder="e.g. Goblin Cave"
-          className="form-control"
-        />
-      </div>
+        <div className="mb-2">
+          <label className="form-label">Map Name</label>
+          <input
+            type="text"
+            value={mapName}
+            onChange={(e) => setMapName(e.target.value)}
+            placeholder="e.g. Goblin Cave"
+            className="form-control"
+          />
+        </div>
 
-      <div style={{ marginBottom: "10px" }}>
-        <label>Background: </label>
-        <select
-          value={selectedBackgroundId}
-          onChange={(e) => setSelectedBackgroundId(e.target.value)}
+        <div className="mb-3">
+          <label className="form-label">Background</label>
+          <select
+            className="form-select"
+            value={selectedBackgroundId}
+            onChange={(e) => setSelectedBackgroundId(e.target.value)}
+          >
+            {backgrounds.map((bg) => (
+              <option key={bg.id} value={bg.id}>
+                {bg.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={handleCreateClick}
         >
-          {backgrounds.map((bg) => (
-            <option key={bg.id} value={bg.id}>
-              {bg.name}
-            </option>
-          ))}
-        </select>
+          Create Map
+        </button>
       </div>
-
-      {/* Action Button */}
-      <button onClick={handleCreateClick}>Create Map</button>
     </div>
   );
 }
