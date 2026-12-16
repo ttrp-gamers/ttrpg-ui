@@ -135,12 +135,17 @@ export const LobbyChatComponent: React.FC<LobbyChatComponentProps> = ({ lobbyId,
     });
   };
 
+  function handleSelect(cmd: ChatCommand) {
+    setDraft("/" + cmd.name + " ");
+  }
+
   if (lobbyId === null) {
     return <div>Select or join a lobby to open chat.</div>;
   }
 
-  const showCommands = draft.startsWith("/") && !draft.includes(" ");
-  const suggestedCommands = draft.slice(1).toLowerCase();
+  const query = draft.slice(1).toLowerCase();
+  const matchingCommands = CHAT_COMMANDS.filter((cmd) => cmd.name.startsWith(query));
+  const showCommands = draft.startsWith("/") && !draft.includes(" ") && matchingCommands.length > 0;
 
   return (
     <div className="lobby-chat">
@@ -153,7 +158,7 @@ export const LobbyChatComponent: React.FC<LobbyChatComponentProps> = ({ lobbyId,
         })}
         <div ref={bottomRef} className="lobby-chat__bottom-anchor" />
       </div>
-      {showCommands && <CommandSuggestions />}
+      {showCommands && <CommandSuggestions commands={matchingCommands} onSelect={handleSelect} />}
       <form onSubmit={handleSend} className="lobby-chat__form">
         <input
           type="text"
