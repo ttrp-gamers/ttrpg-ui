@@ -17,6 +17,7 @@ export const LobbyChatComponent: React.FC<LobbyChatComponentProps> = ({ lobbyId,
   const [draft, setDraft] = useState("");
   const [connected, setConnected] = useState<boolean>(Socket.isConnected());
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   // userId -> username, from the participants endpoint and chat messages (JOINED / LEFT only carry the id)
   const knownNames = useRef(new Map<number, string>());
 
@@ -137,6 +138,7 @@ export const LobbyChatComponent: React.FC<LobbyChatComponentProps> = ({ lobbyId,
 
   function handleSelect(cmd: ChatCommand) {
     setDraft("/" + cmd.name + " ");
+    inputRef.current?.focus();
   }
 
   if (lobbyId === null) {
@@ -146,6 +148,13 @@ export const LobbyChatComponent: React.FC<LobbyChatComponentProps> = ({ lobbyId,
   const query = draft.slice(1).toLowerCase();
   const matchingCommands = CHAT_COMMANDS.filter((cmd) => cmd.name.startsWith(query));
   const showCommands = draft.startsWith("/") && !draft.includes(" ") && matchingCommands.length > 0;
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Tab" && showCommands) {
+      e.preventDefault();
+      handleSelect(matchingCommands[0]);
+    }
+  };
 
   return (
     <div className="lobby-chat">
@@ -161,10 +170,12 @@ export const LobbyChatComponent: React.FC<LobbyChatComponentProps> = ({ lobbyId,
       {showCommands && <CommandSuggestions commands={matchingCommands} onSelect={handleSelect} />}
       <form onSubmit={handleSend} className="lobby-chat__form">
         <input
+          ref={inputRef}
           type="text"
           placeholder={connected ? "Type a message..." : "Reconnecting..."}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={handleKeyDown}
           disabled={!connected}
           className="lobby-chat__input"
         />
