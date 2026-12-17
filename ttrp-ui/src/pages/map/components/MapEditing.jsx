@@ -15,6 +15,7 @@ export default function MapEditing({
   const { mapState, loading, fetchMapState, clearMapState } = useMapState();
   const [saving, setSaving] = useState(false);
   const [selectedInstanceId, setSelectedInstanceId] = useState(null);
+  const [isLockMode, setIsLockMode] = useState(false);
   const [isDeleteMode, setIsDeleteMode] = useState(false);
   const BACKEND_BASE_URL = "http://localhost:8080";
 
@@ -56,6 +57,7 @@ export default function MapEditing({
         heightInCells: obj.heightInCells || 4,
         rotation: obj.rotation || 0,
         zIndex: obj.zIndex ?? index,
+        isLocked: Boolean(obj.isLocked),
       }));
       setPlacedAssets(loadedAssets);
       setSelectedInstanceId(null);
@@ -75,6 +77,7 @@ export default function MapEditing({
         heightInCells: item.heightInCells || 4,
         rotation: item.rotation || 0,
         zIndex: idx,
+        isLocked: Boolean(item.isLocked),
       })),
     };
 
@@ -133,8 +136,22 @@ export default function MapEditing({
       if (selectedInstanceId === instanceId) {
         setSelectedInstanceId(null);
       }
+    } else if (isLockMode) {
+      setPlacedAssets((prev) =>
+        prev.map((item) =>
+          item.instanceId === instanceId
+            ? { ...item, isLocked: !item.isLocked }
+            : item,
+        ),
+      );
+      if (selectedInstanceId === instanceId) {
+        setSelectedInstanceId(null);
+      }
     } else {
-      setSelectedInstanceId(instanceId);
+      const clicked = placedAssets.find((i) => i.instanceId === instanceId);
+      if (!clicked?.isLocked) {
+        setSelectedInstanceId(instanceId);
+      }
     }
   };
 
@@ -166,7 +183,7 @@ export default function MapEditing({
     });
   };
 
-const checkDeselect = (e) => {
+  const checkDeselect = (e) => {
     const clickedStage = e.target === e.target.getStage();
     const clickedGridLine = e.target.className === "Line";
     const clickedBackground =
@@ -203,11 +220,23 @@ const checkDeselect = (e) => {
           className={isDeleteMode ? "btn btn-danger" : "btn btn-outline-danger"}
           onClick={() => {
             setIsDeleteMode((prev) => !prev);
+            setIsLockMode(false);
             setSelectedInstanceId(null);
           }}
           style={{ marginLeft: "8px" }}
         >
           {isDeleteMode ? "Delete Mode: ON (Click asset)" : "Delete Mode"}
+        </button>
+        <button
+          className={isLockMode ? "btn btn-primary" : "btn btn-outline-primary"}
+          onClick={() => {
+            setIsLockMode((prev) => !prev);
+            setIsDeleteMode(false);
+            setSelectedInstanceId(null);
+          }}
+          style={{ marginLeft: "8px" }}
+        >
+          {isLockMode ? "Lock Mode: ON (Click asset)" : "Lock Mode"}
         </button>
         {selectedInstanceId && !isDeleteMode && (
           <>
@@ -241,45 +270,48 @@ const checkDeselect = (e) => {
             </button>
           </>
         )}
-        </div>
-        <div className="d-flex align-items-center justify-content-center">
-      <Stage
-        width={mapWidth}
-        height={mapHeight}
-        onMouseDown={checkDeselect}
-        onTouchStart={checkDeselect}
-      >
-        <Layer>
-          <MapBackground
-            frameX={frameX}
-            frameY={frameY}
-            mapWidth={mapWidth}
-            mapHeight={mapHeight}
-            mapImageSrc={fullImageUrl}
-          />
-        </Layer>
-        <Layer>
-          {linesA}
-          {linesB}
-        </Layer>
-        <Layer>
-          {placedAssets.map((item) => (
-            <PlacedAsset
-              key={item.instanceId}
-              item={item}
+      </div>
+      <div className="d-flex align-items-center justify-content-center">
+        <Stage
+          width={mapWidth}
+          height={mapHeight}
+          onMouseDown={checkDeselect}
+          onTouchStart={checkDeselect}
+        >
+          <Layer>
+            <MapBackground
               frameX={frameX}
               frameY={frameY}
-              grid={grid}
-              isSelected={
-                !isDeleteMode && item.instanceId === selectedInstanceId
-              }
-              onSelect={() => handleAssetClick(item.instanceId)}
-              onUpdateAsset={handleUpdateAsset}
+              mapWidth={mapWidth}
+              mapHeight={mapHeight}
+              mapImageSrc={fullImageUrl}
             />
-          ))}
-        </Layer>
-      </Stage>
-        </div>
+          </Layer>
+          <Layer>
+            {linesA}
+            {linesB}
+          </Layer>
+          <Layer>
+            {placedAssets.map((item) => (
+              <PlacedAsset
+                key={item.instanceId}
+                item={item}
+                frameX={frameX}
+                frameY={frameY}
+                grid={grid}
+                isSelected={
+                  !isDeleteMode &&
+                  !item.isLocked &&
+                  item.instanceId === selectedInstanceId
+                }
+                isLocked={Boolean(item.isLocked)}
+                onSelect={() => handleAssetClick(item.instanceId)}
+                onUpdateAsset={handleUpdateAsset}
+              />
+            ))}
+          </Layer>
+        </Stage>
+      </div>
     </div>
   );
 }
