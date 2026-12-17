@@ -1,6 +1,19 @@
-.map-page-container {
+
+.map-top-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 12px;
+  flex-wrap: wrap;
+}
+
+.mapPage{
+  color: var(--text);
+  font-family: Georgia, "Times New Roman", serif;
   position: relative;
   width: 100vw;
   height: 100vh;
-  color: var(--text); 
+  color: var(--text);
 }
+

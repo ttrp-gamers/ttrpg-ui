@@ -25,7 +25,6 @@ export default function PlacedAsset({
     formattedPath ? `${BACKEND_BASE_URL}${formattedPath}` : ""
   );
 
-  // Use dynamic cell size from item (defaults to 2x2 = 80x80)
   const widthInCells = item.widthInCells || 4;
   const heightInCells = item.heightInCells || 4;
   const itemWidth = widthInCells * grid;
