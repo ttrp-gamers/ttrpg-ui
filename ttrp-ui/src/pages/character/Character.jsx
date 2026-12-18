@@ -808,6 +808,9 @@ export function CharacterCreator() {
             loading={isLoadingList}
             rulesets={rulesets}
             onRefresh={fetchCharacters}
+            onCharacterUpdated={(updatedCharacter) => setSavedCharacters((previous) =>
+              previous.map((character) => character.id === updatedCharacter.id ? updatedCharacter : character),
+            )}
             onEdit={handleEdit}
             onDelete={handleDelete}
             onExportPdf={exportSavedCharacterPdf}

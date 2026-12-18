@@ -117,7 +117,8 @@ body {
 .lobby-map-sidebar .form-select,
 .admin-query-builder .query-select,
 .admin-query-builder .query-input,
-.user-detail-select select {
+.user-detail-select select,
+.saved-character-hp-input {
   color: var(--text);
   background:
     repeating-linear-gradient(
@@ -150,7 +151,8 @@ body {
 .lobby-map-sidebar .form-select:focus,
 .admin-query-builder .query-select:focus,
 .admin-query-builder .query-input:focus,
-.user-detail-select select:focus {
+.user-detail-select select:focus,
+.saved-character-hp-input:focus {
   outline: none;
   border-color: var(--gold);
   color: var(--text);
@@ -266,6 +268,7 @@ body {
 .active-lobbies__btn,
 .lobby-create__btn,
 .lobby-chat__send-btn,
+.saved-character-hp-button,
 .user-list-tbody td button {
   border: 1px solid rgba(200, 155, 60, 0.45);
   border-radius: 6px;
@@ -280,6 +283,7 @@ body {
 .active-lobbies__btn:hover:not(:disabled),
 .lobby-create__btn:hover:not(:disabled),
 .lobby-chat__send-btn:hover:not(:disabled),
+.saved-character-hp-button:hover:not(:disabled),
 .user-list-tbody td button:hover:not(:disabled) {
   background-color: #6f4a31;
 }
@@ -287,9 +291,118 @@ body {
 .active-lobbies__btn:disabled,
 .lobby-create__btn:disabled,
 .lobby-chat__send-btn:disabled,
+.saved-character-hp-button:disabled,
 .user-list-tbody td button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.saved-character-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-width: 0;
+  width: 100%;
+}
+
+.saved-character-identity {
+  display: flex;
+  flex: 1 1 10rem;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.saved-character-identity-details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.saved-character-identity .badge {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.saved-character-hp {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.saved-character-hp-value {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.saved-character-hp-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.35rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.saved-character-hp-editor > * {
+  min-width: 0;
+}
+
+.saved-character-hp-editor label {
+  color: var(--gold-light);
+  font-size: 0.75rem;
+}
+
+.saved-character-hp-input {
+  box-sizing: border-box;
+  width: 4.5rem;
+  max-width: 100%;
+  padding: 0.25rem 0.4rem;
+  font-size: 0.85rem;
+}
+
+.saved-character-hp-button {
+  padding: 0.3rem 0.55rem;
+  font-size: 0.75rem;
+}
+
+.saved-character-hp-error {
+  flex-basis: 100%;
+  color: #ffd0c5;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.saved-character-attributes {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.saved-character-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.saved-character-actions > .btn {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.saved-character-identity-details h6 {
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 600px) {
