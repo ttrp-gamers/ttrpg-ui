@@ -5,9 +5,9 @@ import posthog from "posthog-js";
 import AppRoutes from "./routes/AppRoutes";
 import { AuthProvider } from "./pages/auth/AuthContext";
 
-//Tailwind
+// Tailwind theme and shared styles
 import "./main.css";
-//Bootstrap
+// Bootstrap
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap/dist/js/bootstrap.bundle.min.js";
 

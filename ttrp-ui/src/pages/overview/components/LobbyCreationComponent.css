@@ -1,11 +1,4 @@
 .lobby-create {
-    background-color: var(--lobby-sidebar-bg);
-    border: 1px solid var(--lobby-panel-border);
-    border-radius: 8px;
-    padding: 1rem;
-    color: var(--lobby-text);
-    display: flex;
-    flex-direction: column;
     gap: 0.75rem;
 }
 
@@ -49,24 +42,7 @@
 
 .lobby-create__btn {
     padding: 0.45rem 0.85rem;
-    border-radius: 6px;
-    border: 1px solid rgba(200, 155, 60, 0.45);
-    background-color: var(--lobby-tab-active-bg);
-    color: var(--lobby-icon-gold);
-    font-size: 0.875rem;
-    font-weight: 600;
-    cursor: pointer;
     flex-shrink: 0;
-    transition: background-color 0.15s ease, opacity 0.15s ease;
-}
-
-.lobby-create__btn:hover:not(:disabled) {
-    background-color: #6f4a31;
-}
-
-.lobby-create__btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
 }
 
 .lobby-create__error {

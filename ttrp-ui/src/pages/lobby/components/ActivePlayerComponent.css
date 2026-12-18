@@ -1,13 +1,6 @@
 .active-player {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     gap: 0.5rem;
     padding: 0.5rem 0.7rem;
-    border-radius: 6px;
-    border: 1px solid var(--lobby-panel-border);
-    background-color: var(--lobby-surface);
-    font-size: 0.875rem;
 }
 
 .active-player--self {

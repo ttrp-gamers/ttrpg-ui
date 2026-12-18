@@ -40,5 +40,9 @@ export default function LobbyCharacters() {
         );
     }
 
-    return <SavedCharacters onView={setSelectedCharacter} />;
+    return (
+        <div className="lobby-characters-view">
+            <SavedCharacters onView={setSelectedCharacter} />
+        </div>
+    );
 }

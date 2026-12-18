@@ -78,22 +78,5 @@
 
 .lobby-chat__send-btn {
     padding: 0.45rem 0.75rem;
-    border-radius: 6px;
-    border: 1px solid rgba(200, 155, 60, 0.45);
-    background-color: var(--lobby-tab-active-bg);
-    color: var(--lobby-icon-gold);
-    font-size: 0.875rem;
-    font-weight: 600;
-    cursor: pointer;
     flex-shrink: 0;
-    transition: background-color 0.15s ease, opacity 0.15s ease;
-}
-
-.lobby-chat__send-btn:hover:not(:disabled) {
-    background-color: #6f4a31;
-}
-
-.lobby-chat__send-btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
 }

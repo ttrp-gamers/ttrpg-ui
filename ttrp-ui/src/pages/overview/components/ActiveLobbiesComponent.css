@@ -1,11 +1,4 @@
 .active-lobbies {
-    background-color: var(--lobby-sidebar-bg);
-    border: 1px solid var(--lobby-panel-border);
-    border-radius: 8px;
-    padding: 1rem;
-    color: var(--lobby-text);
-    display: flex;
-    flex-direction: column;
     gap: 0.9rem;
 }
 
@@ -50,15 +43,8 @@
 }
 
 .active-lobbies__item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     gap: 0.75rem;
     padding: 0.55rem 0.7rem;
-    border-radius: 6px;
-    border: 1px solid var(--lobby-panel-border);
-    background-color: var(--lobby-surface);
-    font-size: 0.875rem;
 }
 
 .active-lobbies__item--current {
@@ -107,23 +93,7 @@
 
 .active-lobbies__btn {
     padding: 0.35rem 0.7rem;
-    border-radius: 6px;
-    border: 1px solid rgba(200, 155, 60, 0.45);
-    background-color: var(--lobby-tab-active-bg);
-    color: var(--lobby-icon-gold);
     font-size: 0.8rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.15s ease, opacity 0.15s ease;
-}
-
-.active-lobbies__btn:hover:not(:disabled) {
-    background-color: #6f4a31;
-}
-
-.active-lobbies__btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
 }
 
 .active-lobbies__btn--danger {

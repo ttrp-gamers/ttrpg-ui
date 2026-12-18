@@ -237,7 +237,10 @@ export default function MapEditing({
 
   return (
     <>
-      <div style={{ top: 10, right: 10, zIndex: 10, position: "relative" }}>
+      <div
+        className={isLobbyMode ? "lobby-map-controls" : undefined}
+        style={isLobbyMode ? undefined : { top: 10, right: 10, zIndex: 10, position: "relative" }}
+      >
         <button
           className="btn btn-success"
           onClick={handleSaveMapState}
