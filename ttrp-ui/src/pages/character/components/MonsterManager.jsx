@@ -254,7 +254,7 @@ function useMonsters() {
   return useContext(MonsterContext);
 }
 
-export function MonsterEditor({ user }) {
+export function MonsterCreator({ user }) {
   const importRef = useRef(null);
   const [searchPage, setSearchPage] = useState(1);
   const { form, editingId, query, browseVersion, results, loading, saving, setForm, setQuery,
@@ -470,6 +470,8 @@ export function MonsterEditor({ user }) {
     </div>
   );
 }
+
+export const MonsterEditor = MonsterCreator;
 
 export function MonsterOverview({ user }) {
   const { monsters, loading, results, editMonster, remove, fetchMonsters, onFeedback } = useMonsters();

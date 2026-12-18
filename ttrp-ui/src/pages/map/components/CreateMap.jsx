@@ -45,6 +45,7 @@ export default function CreateMap({ onMapCreated }) {
 
   return (
     <div
+      className="map-create-controls"
       style={{
         padding: "16px",
         border: "1px solid #ccc",

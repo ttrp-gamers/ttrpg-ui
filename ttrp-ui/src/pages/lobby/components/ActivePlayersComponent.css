@@ -1,9 +1,9 @@
 .active-players {
-    background-color: var(--lobby-sidebar-bg, #261912);
-    border: 1px solid var(--lobby-panel-border, #3a2b22);
+    background-color: var(--lobby-sidebar-bg);
+    border: 1px solid var(--lobby-panel-border);
     border-radius: 8px;
     padding: 1rem;
-    color: var(--lobby-text, #f3ece2);
+    color: var(--lobby-text);
     display: flex;
     flex-direction: column;
     gap: 0.65rem;
@@ -12,10 +12,10 @@
 .active-players__title {
     margin: 0;
     padding-bottom: 0.45rem;
-    border-bottom: 1px solid var(--lobby-panel-border, #3a2b22);
+    border-bottom: 1px solid var(--lobby-panel-border);
     font-size: 0.95rem;
     font-weight: 600;
-    color: var(--lobby-icon-gold, #c89b3c);
+    color: var(--lobby-icon-gold);
 }
 
 .active-players__list {

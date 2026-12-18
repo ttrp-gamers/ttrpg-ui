@@ -1,13 +1,14 @@
 import "./Character.css";
 
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { CharacterService } from "../../services/CharacterService";
 import { useAuth } from "../auth/AuthContext";
 import { RulesetAttributeSections, RulesetResources } from "./components/CharacterFields";
 import CustomRulesetBuilder from "./components/CustomRulesetBuilder";
-import { MonsterEditor, MonsterManager, MonsterOverview } from "./components/MonsterManager";
-import TokenImageField, { TokenAvatar } from "./components/TokenImage";
+import { MonsterCreator, MonsterManager, MonsterOverview } from "./components/MonsterManager";
+import SavedCharacters from "./components/SavedCharacters";
+import TokenImageField from "./components/TokenImage";
+import { rulesetForCharacter } from "./characterHelpers";
 import { evaluateDerivedStats } from "./rulesets/formulaEngine";
 import {
   addCustomField as addCustomFieldToRuleset,
@@ -102,44 +103,6 @@ function saveErrorMessage(error) {
   }
   return response?.detail || response?.message || error?.message || "Failed to save character sheet to account.";
 }
-function namedFields(ruleset) {
-  const seenNames = new Map();
-  return new Map(
-    (ruleset.sections || []).flatMap((section) => section.fields || []).map((field) => {
-      const baseName = String(field.label || field.id || "Attribute").trim() || "Attribute";
-      const occurrence = (seenNames.get(baseName) || 0) + 1;
-      seenNames.set(baseName, occurrence);
-      return [field.id, occurrence === 1 ? baseName : `${baseName} (${occurrence})`];
-    }),
-  );
-}
-
-function rulesetForCharacter(character, rulesets) {
-  if (character.attributes?.rulesetKey === "CUSTOM" && character.attributes?.rulesetSchema) {
-    return character.attributes.rulesetSchema;
-  }
-  return Object.values(rulesets).find((ruleset) => ruleset.name === character.ruleset)
-    || rulesets.CUSTOM
-    || EMPTY_CUSTOM_RULESET;
-}
-
-function hpForCharacter(character, rulesets) {
-  const ruleset = rulesetForCharacter(character, rulesets);
-  const attributes = character.attributes || {};
-  const calculatedHp = attributes.derivedStats?.hitPoints ?? evaluateDerivedStats(
-      ruleset,
-      attributes.values || {},
-      character.level,
-      attributes.hitDie,
-    ).hitPoints;
-  const maxHp = character.maxHp ?? calculatedHp;
-
-  return {
-    currentHp: character.currentHp ?? maxHp,
-    maxHp,
-  };
-}
-
 function exportDataForForm(form, activeRuleset, derivedStats) {
   const effectiveArchetype = form.archetype === "Custom" ? form.customArchetype || "Custom" : form.archetype;
   const hasCalculatedHp = derivedStats?.hitPoints !== null && derivedStats?.hitPoints !== undefined;
@@ -166,7 +129,7 @@ function exportDataForForm(form, activeRuleset, derivedStats) {
   };
 }
 
-export default function Character() {
+export function CharacterCreator() {
   const { user } = useAuth();
   const [form, setForm] = useState(createInitialForm);
   const [editingId, setEditingId] = useState(null);
@@ -433,6 +396,24 @@ export default function Character() {
       const character = exportDataForForm(form, activeRuleset, derivedStats);
       if (tokenFile) character.tokenUrl = await imageFileAsDataUrl(tokenFile);
       await exportCharacterPdf(character, activeRuleset, derivedStats);
+    } catch (error) {
+      console.error("Character PDF export failed:", error);
+      setFeedback({ type: "danger", message: "Failed to export the character sheet as PDF." });
+    }
+  };
+
+  const exportSavedCharacterPdf = async (character) => {
+    try {
+      await exportCharacterPdf(
+        character,
+        rulesetForCharacter(character, rulesets),
+        character.attributes?.derivedStats || evaluateDerivedStats(
+          rulesetForCharacter(character, rulesets),
+          character.attributes?.values || {},
+          character.level,
+          character.attributes?.hitDie,
+        ),
+      );
     } catch (error) {
       console.error("Character PDF export failed:", error);
       setFeedback({ type: "danger", message: "Failed to export the character sheet as PDF." });
@@ -822,125 +803,20 @@ export default function Character() {
         </div>
 
         <div className="col-lg-5">
-          <div className="card shadow-sm">
-            <div className="card-header bg-dark text-white d-flex justify-content-between align-items-center">
-              <h5 className="mb-0">Your Saved Characters</h5>
-              <button
-                className="btn btn-outline-light btn-sm"
-                type="button"
-                onClick={fetchCharacters}
-                disabled={isLoadingList || !user}
-              >
-                Refresh
-              </button>
-            </div>
-            <div className="card-body">
-              {!user ? (
-                <div className="text-center py-4 text-muted">
-                  <p>Log in to view your character sheets saved in the vault.</p>
-                  <Link to="/" className="btn btn-outline-primary btn-sm">
-                    Go to Login
-                  </Link>
-                </div>
-              ) : isLoadingList ? (
-                <div className="text-center py-4 text-muted">Loading character sheets...</div>
-              ) : savedCharacters.length === 0 ? (
-                <div className="text-center py-4 text-muted">
-                  <p className="mb-1">No characters saved yet.</p>
-                  <small>Fill out the form to create your first character sheet.</small>
-                </div>
-              ) : (
-                <div className="d-flex flex-column gap-3">
-                  {savedCharacters.map((character) => {
-                    const fieldNames = namedFields(rulesetForCharacter(character, rulesets));
-                    const { currentHp, maxHp } = hpForCharacter(character, rulesets);
-
-                    return (
-                      <div
-                        key={character.id}
-                        className={`card border ${
-                          editingId === character.id ? "border-primary shadow-sm" : ""
-                        }`}
-                      >
-                        <div className="card-body p-3">
-                          <div className="d-flex justify-content-between align-items-start mb-2">
-                            <div className="d-flex align-items-center gap-2 min-w-0">
-                              <TokenAvatar imageUrl={character.tokenUrl} name={character.name} />
-                              <div>
-                              <h6 className="card-title mb-0 fw-bold">{character.name}</h6>
-                              <span className="badge bg-secondary me-1">
-                                {character.characterClass || "No Archetype"} Lvl {character.level || 1}
-                              </span>
-                              <span className="badge bg-info text-dark">
-                                {character.ruleset || "Unknown"}
-                              </span>
-                              </div>
-                            </div>
-                            <span className="badge bg-success fs-6">
-                              {currentHp ?? "—"} / {maxHp ?? "—"} HP
-                            </span>
-                          </div>
-                          <div className="d-flex flex-wrap gap-2 text-muted small my-2">
-                            {Object.entries(character.attributes?.values || {})
-                              .slice(0, 6)
-                              .map(([key, value]) => (
-                                <span key={key}>
-                                  <strong>{fieldNames.get(key) || "Attribute"}:</strong> {value}
-                                </span>
-                              ))}
-                          </div>
-                          <div className="d-flex justify-content-end gap-2">
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-outline-primary"
-                              onClick={() => handleEdit(character)}
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-outline-secondary"
-                              onClick={async () => {
-                                try {
-                                  await exportCharacterPdf(
-                                    character,
-                                    rulesetForCharacter(character, rulesets),
-                                    character.attributes?.derivedStats || evaluateDerivedStats(
-                                      rulesetForCharacter(character, rulesets),
-                                      character.attributes?.values || {},
-                                      character.level,
-                                      character.attributes?.hitDie,
-                                    ),
-                                  );
-                                } catch (error) {
-                                  console.error("Character PDF export failed:", error);
-                                  setFeedback({ type: "danger", message: "Failed to export the character sheet as PDF." });
-                                }
-                              }}
-                            >
-                              PDF
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-outline-danger"
-                              onClick={() => handleDelete(character.id, character.name)}
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
+          <SavedCharacters
+            characters={savedCharacters}
+            loading={isLoadingList}
+            rulesets={rulesets}
+            onRefresh={fetchCharacters}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+            onExportPdf={exportSavedCharacterPdf}
+          />
         </div>
       </div>
       <div className="row g-4">
         <div className="col-lg-7">
-          <MonsterEditor user={user} />
+          <MonsterCreator user={user} />
         </div>
         <div className="col-lg-5">
           <MonsterOverview user={user} />
@@ -950,4 +826,6 @@ export default function Character() {
     </div>
   );
 }
+
+export default CharacterCreator;
 

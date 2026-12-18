@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Stage, Layer, Line } from "react-konva";
 import { useMapState } from "./../helper/useMapState";
 import { MapService } from "../../../services/MapService";
@@ -9,46 +9,57 @@ export default function MapEditing({
   selectedMap,
   placedAssets,
   setPlacedAssets,
+  sharedMapState,
+  onSaveState,
+  onStateChange,
+  canEditAll = true,
+  currentUserId,
+  isLobbyMode = false,
 }) {
-  const [mapName, setMapName] = useState("");
-  const { mapState, loading, fetchMapState, clearMapState } = useMapState();
+  const { mapState, fetchMapState, clearMapState } = useMapState();
   const [saving, setSaving] = useState(false);
   const [selectedInstanceId, setSelectedInstanceId] = useState(null);
   const [isDeleteMode, setIsDeleteMode] = useState(false);
+  const stageRef = useRef(null);
+  const resolvedMapState = sharedMapState === undefined ? mapState : sharedMapState;
   const BACKEND_BASE_URL = "http://localhost:8080";
 
   // Load or clear map whenever the user selects/deletes a map in MapList
   useEffect(() => {
+    if (sharedMapState !== undefined) {
+      return;
+    }
     if (selectedMap) {
-      setMapName(selectedMap.name);
       fetchMapState(selectedMap.name);
     } else {
-      setMapName("");
       clearMapState?.();
       setPlacedAssets([]);
-      setSelectedInstanceId(null);
     }
-  }, [selectedMap]);
+  }, [selectedMap, sharedMapState, fetchMapState, clearMapState, setPlacedAssets]);
 
-  const grid = mapState?.gridSize || 40;
-  const columns = mapState?.columns || 32;
-  const rows = mapState?.rows || 18;
+  const grid = resolvedMapState?.gridSize || 40;
+  const columns = resolvedMapState?.columns || 32;
+  const rows = resolvedMapState?.rows || 18;
   const mapWidth = columns * grid;
   const mapHeight = rows * grid;
   const frameX = (window.innerWidth - mapWidth) / 2;
   const frameY = (window.innerHeight - mapHeight) / 2;
 
   useEffect(() => {
-    if (mapState && mapState.objects && Array.isArray(mapState.objects)) {
-      const sortedObjects = [...mapState.objects].sort(
+    if (resolvedMapState && resolvedMapState.objects && Array.isArray(resolvedMapState.objects)) {
+      const sortedObjects = [...resolvedMapState.objects].sort(
         (a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0),
       );
 
       const loadedAssets = sortedObjects.map((obj, index) => ({
-        instanceId: Date.now() + index,
+        instanceId: obj.instanceId || `asset-${obj.id || obj.assetId || index}`,
         assetId: obj.assetId || obj.id || obj.asset?.id,
         name: obj.name || "Asset",
         assetPath: obj.assetPath || obj.backgroundPath,
+        tokenType: obj.tokenType || null,
+        tokenId: obj.tokenId ?? null,
+        ownerUserId: obj.ownerUserId ?? null,
+        tokenUrl: obj.tokenUrl || null,
         gridX: obj.gridX,
         gridY: obj.gridY,
         widthInCells: obj.widthInCells || 4,
@@ -57,33 +68,37 @@ export default function MapEditing({
         zIndex: obj.zIndex ?? index,
       }));
       setPlacedAssets(loadedAssets);
-      setSelectedInstanceId(null);
+    } else {
+      setPlacedAssets([]);
     }
-  }, [mapState, setPlacedAssets]);
+  }, [resolvedMapState, setPlacedAssets]);
 
   const handleSaveMapState = async () => {
-    if (!mapState?.id) return;
-
-    const payload = {
-      mapId: mapState.id,
-      mapObjects: placedAssets.map((item, idx) => ({
-        assetId: item.assetId ?? item.id,
-        gridX: item.gridX,
-        gridY: item.gridY,
-        widthInCells: item.widthInCells || 4,
-        heightInCells: item.heightInCells || 4,
-        rotation: item.rotation || 0,
-        zIndex: idx,
-      })),
-    };
+    if (!resolvedMapState || (!onSaveState && !resolvedMapState.id)) return;
 
     try {
       setSaving(true);
-      await MapService.saveMapState(payload);
-      alert("Map state saved successfully!");
+      if (onSaveState) {
+        await onSaveState(placedAssets);
+      } else {
+        const payload = {
+          mapId: resolvedMapState.id,
+          mapObjects: placedAssets.map((item, idx) => ({
+            assetId: item.assetId ?? item.id,
+            gridX: item.gridX,
+            gridY: item.gridY,
+            widthInCells: item.widthInCells || 4,
+            heightInCells: item.heightInCells || 4,
+            rotation: item.rotation || 0,
+            zIndex: idx,
+          })),
+        };
+        await MapService.saveMapState(payload);
+      }
+      if (!isLobbyMode) alert("Map state saved successfully!");
     } catch (err) {
       console.error("Failed to save map state:", err);
-      alert("Error saving map state.");
+      if (!isLobbyMode) alert("Error saving map state.");
     } finally {
       setSaving(false);
     }
@@ -117,18 +132,20 @@ export default function MapEditing({
   }
 
   const handleUpdateAsset = (instanceId, updates) => {
-    setPlacedAssets((prev) =>
-      prev.map((item) =>
-        item.instanceId === instanceId ? { ...item, ...updates } : item,
-      ),
+    const updated = placedAssets.map((item) =>
+      item.instanceId === instanceId ? { ...item, ...updates } : item,
     );
+    setPlacedAssets(updated);
+    if (isLobbyMode) onStateChange?.(updated);
   };
 
   const handleAssetClick = (instanceId) => {
+    const item = placedAssets.find((asset) => asset.instanceId === instanceId);
+    if (!canModifyItem(item)) return;
     if (isDeleteMode) {
-      setPlacedAssets((prev) =>
-        prev.filter((item) => item.instanceId !== instanceId),
-      );
+      const updated = placedAssets.filter((asset) => asset.instanceId !== instanceId);
+      setPlacedAssets(updated);
+      if (isLobbyMode) onStateChange?.(updated);
       if (selectedInstanceId === instanceId) {
         setSelectedInstanceId(null);
       }
@@ -138,31 +155,70 @@ export default function MapEditing({
   };
 
   const handleChangeOrder = (direction) => {
-    if (!selectedInstanceId) return;
+    if (!selectedInstanceId || !canEditAll) return;
 
-    setPlacedAssets((prev) => {
-      const index = prev.findIndex(
-        (item) => item.instanceId === selectedInstanceId,
-      );
-      if (index === -1) return prev;
+    const index = placedAssets.findIndex((item) => item.instanceId === selectedInstanceId);
+    if (index === -1) return;
+    const updated = [...placedAssets];
+    const [selectedItem] = updated.splice(index, 1);
+    if (direction === "front") updated.push(selectedItem);
+    else if (direction === "back") updated.unshift(selectedItem);
+    else if (direction === "forward") updated.splice(Math.min(updated.length, index + 1), 0, selectedItem);
+    else if (direction === "backward") updated.splice(Math.max(0, index - 1), 0, selectedItem);
+    const reordered = updated.map((item, itemIndex) => ({ ...item, zIndex: itemIndex }));
+    setPlacedAssets(reordered);
+    if (isLobbyMode) onStateChange?.(reordered);
+  };
 
-      const updated = [...prev];
-      const [selectedItem] = updated.splice(index, 1);
+  const canModifyItem = (item) => {
+    if (!item) return false;
+    if (item.tokenType) return item.ownerUserId === currentUserId;
+    return canEditAll;
+  };
 
-      if (direction === "front") {
-        updated.push(selectedItem);
-      } else if (direction === "back") {
-        updated.unshift(selectedItem);
-      } else if (direction === "forward") {
-        const newIndex = Math.min(updated.length, index + 1);
-        updated.splice(newIndex, 0, selectedItem);
-      } else if (direction === "backward") {
-        const newIndex = Math.max(0, index - 1);
-        updated.splice(newIndex, 0, selectedItem);
-      }
+  const handleDrop = (event) => {
+    event.preventDefault();
+    if (!isLobbyMode || !resolvedMapState) return;
+    const rawToken = event.dataTransfer.getData("application/json");
+    if (!rawToken) return;
 
-      return updated;
-    });
+    let token;
+    try {
+      token = JSON.parse(rawToken);
+    } catch (error) {
+      console.error("Could not read the dropped token data:", error);
+      return;
+    }
+    if (!token || !["CHARACTER", "MONSTER"].includes(token.tokenType) || !token.tokenId || !token.tokenUrl) return;
+    if (token.tokenType === "MONSTER" && !canEditAll) return;
+
+    const bounds = stageRef.current?.container().getBoundingClientRect();
+    if (!bounds) return;
+    const x = event.clientX - bounds.left;
+    const y = event.clientY - bounds.top;
+    const gridX = Math.floor((x - frameX) / grid);
+    const gridY = Math.floor((y - frameY) / grid);
+    if (gridX < 0 || gridY < 0 || gridX >= columns || gridY >= rows) return;
+
+    const instanceId = `token-${token.tokenType.toLowerCase()}-${token.tokenId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const next = [...placedAssets, {
+      instanceId,
+      assetId: null,
+      name: token.name,
+      assetPath: null,
+      tokenType: token.tokenType,
+      tokenId: Number(token.tokenId),
+      ownerUserId: Number(token.ownerUserId),
+      tokenUrl: token.tokenUrl,
+      gridX,
+      gridY,
+      widthInCells: 1,
+      heightInCells: 1,
+      rotation: 0,
+      zIndex: placedAssets.reduce((max, item) => Math.max(max, item.zIndex ?? 0), -1) + 1,
+    }];
+    setPlacedAssets(next);
+    onStateChange?.(next);
   };
 
   const checkDeselect = (e) => {
@@ -175,22 +231,22 @@ export default function MapEditing({
     }
   };
 
-  const fullImageUrl = mapState?.backgroundPath
-    ? `${BACKEND_BASE_URL}${mapState.backgroundPath}`
+  const fullImageUrl = resolvedMapState?.backgroundPath
+    ? `${BACKEND_BASE_URL}${resolvedMapState.backgroundPath}`
     : null;
 
   return (
     <>
-      <div style={{ top: 10, right: 10, zIndex: 10 }}>
+      <div style={{ top: 10, right: 10, zIndex: 10, position: "relative" }}>
         <button
           className="btn btn-success"
           onClick={handleSaveMapState}
-          disabled={saving || !mapState}
+          disabled={saving || !resolvedMapState}
           style={{ marginLeft: "8px" }}
         >
-          {saving ? "Saving..." : "Save State"}
+          {saving ? "Saving..." : isLobbyMode ? "Save and Sync" : "Save State"}
         </button>
-        <button
+        {canEditAll && <button
           className={isDeleteMode ? "btn btn-danger" : "btn btn-outline-danger"}
           onClick={() => {
             setIsDeleteMode((prev) => !prev);
@@ -199,8 +255,8 @@ export default function MapEditing({
           style={{ marginLeft: "8px" }}
         >
           {isDeleteMode ? "Delete Mode: ON (Click asset)" : "Delete Mode"}
-        </button>
-        {selectedInstanceId && !isDeleteMode && (
+        </button>}
+        {canEditAll && selectedInstanceId && !isDeleteMode && (
           <>
             <button
               className="btn btn-secondary"
@@ -234,42 +290,50 @@ export default function MapEditing({
         )}
       </div>
 
-      <Stage
-        width={window.innerWidth}
-        height={window.innerHeight}
-        onMouseDown={checkDeselect}
-        onTouchStart={checkDeselect}
+      <div
+        onDragOver={(event) => { if (isLobbyMode) event.preventDefault(); }}
+        onDrop={handleDrop}
+        style={{ position: "fixed", inset: 0, zIndex: 0 }}
       >
-        <Layer>
-          <MapBackground
-            frameX={frameX}
-            frameY={frameY}
-            mapWidth={mapWidth}
-            mapHeight={mapHeight}
-            mapImageSrc={fullImageUrl}
-          />
-        </Layer>
-        <Layer>
-          {linesA}
-          {linesB}
-        </Layer>
-        <Layer>
-          {placedAssets.map((item) => (
-            <PlacedAsset
-              key={item.instanceId}
-              item={item}
+        <Stage
+          ref={stageRef}
+          width={window.innerWidth}
+          height={window.innerHeight}
+          onMouseDown={checkDeselect}
+          onTouchStart={checkDeselect}
+        >
+          <Layer>
+            <MapBackground
               frameX={frameX}
               frameY={frameY}
-              grid={grid}
-              isSelected={
-                !isDeleteMode && item.instanceId === selectedInstanceId
-              }
-              onSelect={() => handleAssetClick(item.instanceId)}
-              onUpdateAsset={handleUpdateAsset}
+              mapWidth={mapWidth}
+              mapHeight={mapHeight}
+              mapImageSrc={fullImageUrl}
             />
-          ))}
-        </Layer>
-      </Stage>
+          </Layer>
+          <Layer>
+            {linesA}
+            {linesB}
+          </Layer>
+          <Layer>
+            {placedAssets.map((item) => (
+              <PlacedAsset
+                key={item.instanceId}
+                item={item}
+                frameX={frameX}
+                frameY={frameY}
+                grid={grid}
+                isSelected={
+                  !isDeleteMode && canModifyItem(item) && item.instanceId === selectedInstanceId
+                }
+                draggable={canModifyItem(item)}
+                onSelect={() => handleAssetClick(item.instanceId)}
+                onUpdateAsset={handleUpdateAsset}
+              />
+            ))}
+          </Layer>
+        </Stage>
+      </div>
     </>
   );
 }

@@ -1,6 +1,7 @@
-import React, { useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import { Image, Transformer } from "react-konva";
 import useImage from "use-image";
+import { resolveTokenImageUrl } from "../../../services/TokenImageService";
 
 export default function PlacedAsset({
   item,
@@ -8,6 +9,7 @@ export default function PlacedAsset({
   frameY,
   grid,
   isSelected,
+  draggable = true,
   onSelect,
   onUpdateAsset,
 }) {
@@ -15,14 +17,20 @@ export default function PlacedAsset({
   const shapeRef = useRef();
   const trRef = useRef();
 
-  const formattedPath = item.assetPath
+  const formattedPath = item.tokenUrl
+    ? resolveTokenImageUrl(item.tokenUrl)
+    : item.assetPath
     ? item.assetPath.startsWith("/")
       ? item.assetPath
       : `/${item.assetPath}`
     : "";
 
   const [image] = useImage(
-    formattedPath ? `${BACKEND_BASE_URL}${formattedPath}` : ""
+    formattedPath
+      ? formattedPath.startsWith("http")
+        ? formattedPath
+        : `${BACKEND_BASE_URL}${formattedPath}`
+      : ""
   );
 
   // Use dynamic cell size from item (defaults to 2x2 = 80x80)
@@ -54,7 +62,7 @@ export default function PlacedAsset({
         offsetX={itemWidth / 2}
         offsetY={itemHeight / 2}
         rotation={item.rotation || 0}
-        draggable
+        draggable={draggable}
         onClick={onSelect}
         onTap={onSelect}
         onDragEnd={(e) => {

@@ -60,7 +60,7 @@ export default function ImportExportAssets() {
     }
   };
   return (
-    <div>
+    <div className="map-import-controls">
        <div>
         <label>Upload custom background</label>
         <br/>
