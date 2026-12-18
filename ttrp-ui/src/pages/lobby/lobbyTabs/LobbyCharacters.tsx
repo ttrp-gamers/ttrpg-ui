@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import { CharacterService } from "../../../services/CharacterService";
+import type { CharacterResponse } from "../../../services/CharacterService";
 import CharacterSheetView from "../../character/components/CharacterSheetView";
 import SavedCharacters from "../../character/components/SavedCharacters";
 
 export default function LobbyCharacters() {
-    const [selectedCharacter, setSelectedCharacter] = useState(null);
+    const { lastViewedCharacter, setLastViewedCharacter } = useOutletContext<{
+        lastViewedCharacter: CharacterResponse | null;
+        setLastViewedCharacter: (character: CharacterResponse | null) => void;
+    }>();
     const [rulesets, setRulesets] = useState({});
     const [rulesetsLoading, setRulesetsLoading] = useState(true);
     const [rulesetsError, setRulesetsError] = useState(null);
@@ -27,22 +32,22 @@ export default function LobbyCharacters() {
         void loadRulesets();
     }, [loadRulesets]);
 
-    if (selectedCharacter) {
+    if (lastViewedCharacter) {
         return (
             <CharacterSheetView
-                character={selectedCharacter}
+                character={lastViewedCharacter}
                 rulesets={rulesets}
                 loading={rulesetsLoading}
                 error={rulesetsError}
                 onRetry={loadRulesets}
-                onBack={() => setSelectedCharacter(null)}
+                onBack={() => setLastViewedCharacter(null)}
             />
         );
     }
 
     return (
         <div className="lobby-characters-view">
-            <SavedCharacters onView={setSelectedCharacter} />
+            <SavedCharacters onView={setLastViewedCharacter} />
         </div>
     );
 }
