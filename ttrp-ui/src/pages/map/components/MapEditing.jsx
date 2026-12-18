@@ -25,6 +25,7 @@ export default function MapEditing({
   const [saving, setSaving] = useState(false);
   const [selectedInstanceId, setSelectedInstanceId] = useState(null);
   const [isDeleteMode, setIsDeleteMode] = useState(false);
+  const [assetPendingDelete, setAssetPendingDelete] = useState(null);
   const [zoom, setZoom] = useState(1);
   const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
@@ -224,20 +225,32 @@ export default function MapEditing({
     const item = placedAssets.find((asset) => asset.instanceId === instanceId);
     if (!canModifyItem(item)) return;
     if (isDeleteMode) {
-      const updated = placedAssets.filter((asset) => asset.instanceId !== instanceId);
-      setPlacedAssets(updated);
-      if (isLobbyMode) onStateChange?.(updated);
-      if (!canEditAll && !updated.some((asset) =>
-        asset.tokenType === "CHARACTER" && asset.ownerUserId === currentUserId,
-      )) {
-        setIsDeleteMode(false);
-      }
-      if (selectedInstanceId === instanceId) {
-        setSelectedInstanceId(null);
-      }
+      setAssetPendingDelete(item);
     } else {
       setSelectedInstanceId(instanceId);
     }
+  };
+
+  const handleConfirmDelete = () => {
+    if (!assetPendingDelete || !canModifyItem(assetPendingDelete)) {
+      setAssetPendingDelete(null);
+      return;
+    }
+
+    const updated = placedAssets.filter(
+      (asset) => asset.instanceId !== assetPendingDelete.instanceId,
+    );
+    setPlacedAssets(updated);
+    if (isLobbyMode) onStateChange?.(updated);
+    if (!canEditAll && !updated.some((asset) =>
+      asset.tokenType === "CHARACTER" && asset.ownerUserId === currentUserId,
+    )) {
+      setIsDeleteMode(false);
+    }
+    if (selectedInstanceId === assetPendingDelete.instanceId) {
+      setSelectedInstanceId(null);
+    }
+    setAssetPendingDelete(null);
   };
 
   const handleChangeOrder = (direction) => {
@@ -458,6 +471,60 @@ export default function MapEditing({
           </Layer>
         </Stage>
       </div>
+      {assetPendingDelete && (
+        <div
+          className="map-delete-confirm-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setAssetPendingDelete(null);
+          }}
+        >
+          <section
+            className="map-delete-confirm-dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="map-delete-confirm-title"
+            aria-describedby="map-delete-confirm-description"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                setAssetPendingDelete(null);
+              } else if (event.key === "Tab") {
+                const buttons = event.currentTarget.querySelectorAll("button:not(:disabled)");
+                const firstButton = buttons[0];
+                const lastButton = buttons[buttons.length - 1];
+                if (event.shiftKey && document.activeElement === firstButton) {
+                  event.preventDefault();
+                  lastButton.focus();
+                } else if (!event.shiftKey && document.activeElement === lastButton) {
+                  event.preventDefault();
+                  firstButton.focus();
+                }
+              }
+            }}
+          >
+            <h2 id="map-delete-confirm-title">Remove from map?</h2>
+            <p id="map-delete-confirm-description">
+              <strong>{assetPendingDelete.name || "This item"}</strong> will be removed from this map.
+            </p>
+            <div className="map-delete-confirm-actions">
+              <button
+                type="button"
+                className="btn btn-outline-secondary"
+                onClick={() => setAssetPendingDelete(null)}
+                autoFocus
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={handleConfirmDelete}
+              >
+                Remove from map
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </>
   );
 }
