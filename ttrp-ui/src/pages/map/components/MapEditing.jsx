@@ -5,6 +5,11 @@ import { MapService } from "../../../services/MapService";
 import MapBackground from "./MapBackground";
 import PlacedAsset from "./PlacedAsset";
 
+const MIN_MAP_ZOOM = 0.5;
+const MAX_MAP_ZOOM = 3;
+const MAP_ZOOM_STEP = 0.1;
+const MAP_BASE_SCALE = 1.6;
+
 export default function MapEditing({
   selectedMap,
   placedAssets,
@@ -20,9 +25,33 @@ export default function MapEditing({
   const [saving, setSaving] = useState(false);
   const [selectedInstanceId, setSelectedInstanceId] = useState(null);
   const [isDeleteMode, setIsDeleteMode] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState(false);
+  const [canvasSize, setCanvasSize] = useState({
+    width: window.innerWidth,
+    height: window.innerHeight,
+  });
   const stageRef = useRef(null);
+  const canvasContainerRef = useRef(null);
+  const panPointerRef = useRef(null);
   const resolvedMapState = sharedMapState === undefined ? mapState : sharedMapState;
   const BACKEND_BASE_URL = "http://localhost:8080";
+
+  useEffect(() => {
+    if (!isLobbyMode || !canvasContainerRef.current) return undefined;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = Math.max(1, Math.floor(entry.contentRect.width));
+      const height = Math.max(1, Math.floor(entry.contentRect.height));
+      setCanvasSize((currentSize) =>
+        currentSize.width === width && currentSize.height === height
+          ? currentSize
+          : { width, height },
+      );
+    });
+    observer.observe(canvasContainerRef.current);
+    return () => observer.disconnect();
+  }, [isLobbyMode]);
 
   // Load or clear map whenever the user selects/deletes a map in MapList
   useEffect(() => {
@@ -42,8 +71,60 @@ export default function MapEditing({
   const rows = resolvedMapState?.rows || 18;
   const mapWidth = columns * grid;
   const mapHeight = rows * grid;
-  const frameX = (window.innerWidth - mapWidth) / 2;
-  const frameY = (window.innerHeight - mapHeight) / 2;
+  const stageScale = isLobbyMode ? zoom * MAP_BASE_SCALE : 1;
+  const frameX = (canvasSize.width - mapWidth) / 2;
+  const frameY = (canvasSize.height - mapHeight) / 2;
+  const stageOffsetX = canvasSize.width * (1 - stageScale) / 2 + panOffset.x;
+  const stageOffsetY = canvasSize.height * (1 - stageScale) / 2 + panOffset.y;
+
+  const changeZoom = (change) => {
+    setZoom((currentZoom) => Math.min(
+      MAX_MAP_ZOOM,
+      Math.max(MIN_MAP_ZOOM, Number((currentZoom + change).toFixed(2))),
+    ));
+  };
+
+  const handleMapWheel = (event) => {
+    if (!isLobbyMode || event.evt.deltaY === 0) return;
+    event.evt.preventDefault();
+    changeZoom(event.evt.deltaY < 0 ? MAP_ZOOM_STEP : -MAP_ZOOM_STEP);
+  };
+
+  const handleStageMouseDown = (event) => {
+    if (isLobbyMode && event.evt.button === 1) {
+      event.evt.preventDefault();
+      panPointerRef.current = { x: event.evt.clientX, y: event.evt.clientY };
+      setIsPanning(true);
+      return;
+    }
+    checkDeselect(event);
+  };
+
+  useEffect(() => {
+    if (!isPanning) return undefined;
+
+    const handleMouseMove = (event) => {
+      const previousPointer = panPointerRef.current;
+      if (!previousPointer) return;
+      setPanOffset((currentOffset) => ({
+        x: currentOffset.x + event.clientX - previousPointer.x,
+        y: currentOffset.y + event.clientY - previousPointer.y,
+      }));
+      panPointerRef.current = { x: event.clientX, y: event.clientY };
+    };
+
+    const stopPanning = () => {
+      panPointerRef.current = null;
+      setIsPanning(false);
+    };
+
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", stopPanning);
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", stopPanning);
+    };
+  }, [isPanning]);
 
   useEffect(() => {
     if (resolvedMapState && resolvedMapState.objects && Array.isArray(resolvedMapState.objects)) {
@@ -146,6 +227,11 @@ export default function MapEditing({
       const updated = placedAssets.filter((asset) => asset.instanceId !== instanceId);
       setPlacedAssets(updated);
       if (isLobbyMode) onStateChange?.(updated);
+      if (!canEditAll && !updated.some((asset) =>
+        asset.tokenType === "CHARACTER" && asset.ownerUserId === currentUserId,
+      )) {
+        setIsDeleteMode(false);
+      }
       if (selectedInstanceId === instanceId) {
         setSelectedInstanceId(null);
       }
@@ -155,10 +241,10 @@ export default function MapEditing({
   };
 
   const handleChangeOrder = (direction) => {
-    if (!selectedInstanceId || !canEditAll) return;
+    if (!selectedInstanceId) return;
 
     const index = placedAssets.findIndex((item) => item.instanceId === selectedInstanceId);
-    if (index === -1) return;
+    if (index === -1 || !canModifyItem(placedAssets[index])) return;
     const updated = [...placedAssets];
     const [selectedItem] = updated.splice(index, 1);
     if (direction === "front") updated.push(selectedItem);
@@ -175,6 +261,10 @@ export default function MapEditing({
     if (item.tokenType) return item.ownerUserId === currentUserId;
     return canEditAll;
   };
+  const selectedAsset = placedAssets.find((item) => item.instanceId === selectedInstanceId);
+  const canUseDeleteMode = canEditAll || placedAssets.some((item) =>
+    item.tokenType === "CHARACTER" && item.ownerUserId === currentUserId,
+  );
 
   const handleDrop = (event) => {
     event.preventDefault();
@@ -194,8 +284,10 @@ export default function MapEditing({
 
     const bounds = stageRef.current?.container().getBoundingClientRect();
     if (!bounds) return;
-    const x = event.clientX - bounds.left;
-    const y = event.clientY - bounds.top;
+    const canvasX = event.clientX - bounds.left;
+    const canvasY = event.clientY - bounds.top;
+    const x = (canvasX - stageOffsetX) / stageScale;
+    const y = (canvasY - stageOffsetY) / stageScale;
     const gridX = Math.floor((x - frameX) / grid);
     const gridY = Math.floor((y - frameY) / grid);
     if (gridX < 0 || gridY < 0 || gridX >= columns || gridY >= rows) return;
@@ -241,6 +333,27 @@ export default function MapEditing({
         className={isLobbyMode ? "lobby-map-controls" : undefined}
         style={isLobbyMode ? undefined : { top: 10, right: 10, zIndex: 10, position: "relative" }}
       >
+        {isLobbyMode && (
+          <div className="lobby-map-zoom-controls" role="group" aria-label="Map zoom controls">
+            <button type="button" onClick={() => changeZoom(-MAP_ZOOM_STEP)} disabled={zoom <= MIN_MAP_ZOOM} aria-label="Zoom out">
+              −
+            </button>
+            <span aria-live="polite">{Math.round(zoom * 100)}%</span>
+            <button type="button" onClick={() => changeZoom(MAP_ZOOM_STEP)} disabled={zoom >= MAX_MAP_ZOOM} aria-label="Zoom in">
+              +
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setZoom(1);
+                setPanOffset({ x: 0, y: 0 });
+              }}
+              disabled={zoom === 1 && panOffset.x === 0 && panOffset.y === 0}
+            >
+              Reset
+            </button>
+          </div>
+        )}
         <button
           className="btn btn-success"
           onClick={handleSaveMapState}
@@ -249,7 +362,7 @@ export default function MapEditing({
         >
           {saving ? "Saving..." : isLobbyMode ? "Save and Sync" : "Save State"}
         </button>
-        {canEditAll && <button
+        {canUseDeleteMode && <button
           className={isDeleteMode ? "btn btn-danger" : "btn btn-outline-danger"}
           onClick={() => {
             setIsDeleteMode((prev) => !prev);
@@ -259,7 +372,7 @@ export default function MapEditing({
         >
           {isDeleteMode ? "Delete Mode: ON (Click asset)" : "Delete Mode"}
         </button>}
-        {canEditAll && selectedInstanceId && !isDeleteMode && (
+        {selectedAsset && canModifyItem(selectedAsset) && !isDeleteMode && (
           <>
             <button
               className="btn btn-secondary"
@@ -294,16 +407,24 @@ export default function MapEditing({
       </div>
 
       <div
+        ref={canvasContainerRef}
+        className={isLobbyMode ? `lobby-map-canvas${isPanning ? " is-panning" : ""}` : undefined}
+        title={isLobbyMode ? "Scroll to zoom; use the middle mouse button to pan" : undefined}
         onDragOver={(event) => { if (isLobbyMode) event.preventDefault(); }}
         onDrop={handleDrop}
-        style={{ position: "fixed", inset: 0, zIndex: 0 }}
+        style={isLobbyMode ? undefined : { position: "fixed", inset: 0, zIndex: 0 }}
       >
         <Stage
           ref={stageRef}
-          width={window.innerWidth}
-          height={window.innerHeight}
-          onMouseDown={checkDeselect}
+          width={canvasSize.width}
+          height={canvasSize.height}
+          scaleX={stageScale}
+          scaleY={stageScale}
+          x={stageOffsetX}
+          y={stageOffsetY}
+          onMouseDown={handleStageMouseDown}
           onTouchStart={checkDeselect}
+          onWheel={handleMapWheel}
         >
           <Layer>
             <MapBackground

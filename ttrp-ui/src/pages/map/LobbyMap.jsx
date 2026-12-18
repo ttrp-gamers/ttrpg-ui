@@ -12,6 +12,7 @@ export default function LobbyMap({ lobbyId }) {
   const [maps, setMaps] = useState([]);
   const [mapState, setMapState] = useState(null);
   const [isHost, setIsHost] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [placedAssets, setPlacedAssets] = useState([]);
@@ -106,8 +107,25 @@ export default function LobbyMap({ lobbyId }) {
 
   return (
     <div className="lobby-map-view">
-      <aside className="lobby-map-sidebar">
-        <h2 className="h5">Lobby Map</h2>
+      <aside
+        id="lobby-map-assets"
+        className={`lobby-map-sidebar${isSidebarCollapsed ? " is-collapsed" : ""}`}
+        aria-hidden={isSidebarCollapsed}
+        inert={isSidebarCollapsed}
+      >
+        <header className="lobby-map-sidebar-header">
+          <h2 className="h5">Lobby Map</h2>
+          <button
+            className="lobby-map-sidebar-collapse"
+            type="button"
+            onClick={() => setIsSidebarCollapsed(true)}
+            aria-controls="lobby-map-assets"
+            aria-expanded={!isSidebarCollapsed}
+            aria-label="Collapse map assets panel"
+          >
+            Hide
+          </button>
+        </header>
         {isHost && (
           <div className="mb-3">
             <label className="form-label" htmlFor="lobby-map-select">Choose a map</label>
@@ -130,6 +148,17 @@ export default function LobbyMap({ lobbyId }) {
         <SavedCharacters draggable />
         {isHost && <div className="mt-3"><SavedMonsters draggable /></div>}
       </aside>
+      {isSidebarCollapsed && (
+        <button
+          className="lobby-map-sidebar-toggle"
+          type="button"
+          onClick={() => setIsSidebarCollapsed(false)}
+          aria-controls="lobby-map-assets"
+          aria-expanded={false}
+        >
+          Show map assets
+        </button>
+      )}
       {mapState && (
         <MapEditing
           selectedMap={selectedMap}
