@@ -8,6 +8,7 @@ export default function PlacedAsset({
   frameY,
   grid,
   isSelected,
+  isLocked,
   onSelect,
   onUpdateAsset,
 }) {
@@ -53,7 +54,7 @@ export default function PlacedAsset({
         offsetX={itemWidth / 2}
         offsetY={itemHeight / 2}
         rotation={item.rotation || 0}
-        draggable
+        draggable={!isLocked}
         onClick={onSelect}
         onTap={onSelect}
         onDragEnd={(e) => {
@@ -109,7 +110,7 @@ export default function PlacedAsset({
         }}
       />
 
-      {isSelected && (
+      {isSelected && !isLocked && (
         <Transformer
           ref={trRef}
           flipEnabled={false}
