@@ -13,7 +13,6 @@ export default function MapEditing({
 }) {
   const [mapName, setMapName] = useState("");
   const { mapState, loading, fetchMapState, clearMapState } = useMapState();
-  const [saving, setSaving] = useState(false);
   const [selectedInstanceId, setSelectedInstanceId] = useState(null);
   const [isLockMode, setIsLockMode] = useState(false);
   const [isDeleteMode, setIsDeleteMode] = useState(false);
@@ -63,35 +62,6 @@ export default function MapEditing({
       setSelectedInstanceId(null);
     }
   }, [mapState, setPlacedAssets]);
-
-  const handleSaveMapState = async () => {
-    if (!mapState?.id) return;
-
-    const payload = {
-      mapId: mapState.id,
-      mapObjects: placedAssets.map((item, idx) => ({
-        assetId: item.assetId ?? item.id,
-        gridX: item.gridX,
-        gridY: item.gridY,
-        widthInCells: item.widthInCells || 4,
-        heightInCells: item.heightInCells || 4,
-        rotation: item.rotation || 0,
-        zIndex: idx,
-        isLocked: Boolean(item.isLocked),
-      })),
-    };
-
-    try {
-      setSaving(true);
-      await MapService.saveMapState(payload);
-      alert("Map state saved successfully!");
-    } catch (err) {
-      console.error("Failed to save map state:", err);
-      alert("Error saving map state.");
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const linesA = [];
   const linesB = [];
@@ -208,14 +178,6 @@ export default function MapEditing({
   return (
     <div onMouseDown={handleOutsideClick}>
       <div className="d-flex align-items-center justify-content-center">
-        <button
-          className="btn btn-success"
-          onClick={handleSaveMapState}
-          disabled={saving || !mapState}
-          style={{ marginLeft: "8px" }}
-        >
-          {saving ? "Saving..." : "Save State"}
-        </button>
         <button
           className={isDeleteMode ? "btn btn-danger" : "btn btn-outline-danger"}
           onClick={() => {
