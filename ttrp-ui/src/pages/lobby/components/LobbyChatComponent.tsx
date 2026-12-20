@@ -4,16 +4,17 @@ import { LiveConnectionService } from "../../../services/LiveConnectionService";
 import type { LobbyChatMessage, LiveConnectionEvent } from "./lobby.types";
 import { ChatMsgComponent } from "./ChatMsgComponent";
 import "./LobbyChatComponent.css";
-import { CHAT_COMMANDS, ChatCommand } from "./chat.commands";
+import { CHAT_COMMANDS, type ChatCommand } from "./chat.commands";
 import { CommandSuggestions } from "./CommandSuggestions";
-import { createStepRegistry } from "./chat.action";
-import { ExecutionOutcome, NeedsInput, resumeCommand, startCommand } from "./chat.runner";
+import { createStepRegistry } from "./chat.actions";
+import { createCommand, runCommand } from "./monadExecutor";
+import type { ActionMonad } from "./actionMonad";
 
 /** A command waiting for the user to answer a prompt. */
 interface PendingCommand {
   lobbyId: number;
   command: ChatCommand;
-  outcome: NeedsInput;
+  monad: ActionMonad;
 }
 
 interface LobbyChatComponentProps {
@@ -30,6 +31,7 @@ export const LobbyChatComponent: React.FC<LobbyChatComponentProps> = ({ lobbyId,
   // userId -> username, from the participants endpoint and chat messages (JOINED / LEFT only carry the id)
   const knownNames = useRef(new Map<number, string>());
   const [pending, setPending] = useState<PendingCommand | null>(null);
+  const [running, setRunning] = useState(false);
 
   // Shown only to this user; nothing is sent to the lobby.
   const addSystemMessage = useCallback(
@@ -123,48 +125,66 @@ export const LobbyChatComponent: React.FC<LobbyChatComponentProps> = ({ lobbyId,
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length]);
 
+  // Bind external actions to this lobby. JSON only names handlers; it never contains socket calls.
   const registry = useMemo(
-      () => createStepRegistry({ sendMessage: (msg) => lobbyId !== null && Socket.chat(lobbyId, msg) }),
+      () => createStepRegistry({
+        sendMessage: (msg) => {
+          if (lobbyId === null || !Socket.isConnected()) throw new Error("Chat disconnected. Please try again.");
+          Socket.chat(lobbyId, msg);
+        },
+      }),
       [lobbyId],
   );
 
   // A prompt from another lobby doesn't apply here.
   const activePending = pending?.lobbyId === lobbyId ? pending : null;
 
-  const handleOutcome = (command: ChatCommand, outcome: ExecutionOutcome) => {
-    if (outcome.status === "needs_input") {
-      setPending({ lobbyId, command, outcome });
-      return;
-    }
+  /** Start or continue a command. Keep the entire paused instance so answers retain prior rolls and undo history. */
+  const execute = async (command: ChatCommand, initial: ActionMonad) => {
+    setRunning(true);
     setPending(null);
-    if (outcome.status === "failed") addSystemMessage(`/${command.name}: ${outcome.error}`);
+    try {
+      const monad = await runCommand(initial);
+      if (monad.status === "needs_input" && lobbyId !== null) {
+        setPending({ lobbyId, command, monad });
+      } else if (monad.status === "failed") {
+        addSystemMessage(`/${command.name}: ${monad.error}`);
+      }
+    } finally {
+      setRunning(false);
+    }
   };
 
-  const processCommand = async (text: string) => {
+  /** Resolve the slash name here; createCommand maps the remaining words to the step arguments. */
+  const processCommand = (text: string) => {
     const [first, ...words] = text.slice(1).split(/\s+/);
     const command = CHAT_COMMANDS.find((c) => c.name === first.toLowerCase());
     if (!command) {
       addSystemMessage(`Unknown command: /${first}`);
       return;
     }
-    handleOutcome(command, await startCommand(command.steps, words, registry));
+    void execute(command, createCommand(command.steps, words, registry));
   };
 
-  // The chat input answers the first missing arg; if more are missing, the runner asks again.
-  const answerPrompt = async ({ command, outcome }: PendingCommand, answer: string) => {
-    const arg = outcome.missingArgs[0];
-    handleOutcome(command, await resumeCommand(outcome, { [arg.name]: answer }, registry));
+  // Back reopens the previous accepted prompt, skipping validation retries and internal transitions.
+  const undoAnswer = ({ monad, ...rest }: PendingCommand) => {
+    setPending({ ...rest, monad: monad.rollback("answer") });
+    setDraft("");
+    inputRef.current?.focus();
   };
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
     const text = draft.trim();
-    if (lobbyId === null || !text || !connected) return;
+    if (lobbyId === null || !text || !connected || running) return;
 
     if (text.startsWith("/")) {
       processCommand(text);
     } else if (activePending) {
-      answerPrompt(activePending, text);
+      // A prompt consumes the whole line for one named argument, including any spaces.
+      const { monad, command } = activePending;
+      const arg = monad.pause!.missingSpecs[0];
+      void execute(command, monad.resume({ [arg.name]: text }));
     } else {
       Socket.chat(lobbyId, text);
     }
@@ -206,7 +226,7 @@ export const LobbyChatComponent: React.FC<LobbyChatComponentProps> = ({ lobbyId,
         </div>
         {showCommands && <CommandSuggestions commands={matchingCommands} onSelect={handleSelect} />}
         {activePending && !showCommands && (
-            <CommandPrompt pending={activePending} onCancel={() => setPending(null)} />
+            <CommandPrompt pending={activePending} onBack={() => undoAnswer(activePending)} onCancel={() => setPending(null)} />
         )}
         <form onSubmit={handleSend} className="lobby-chat__form">
           <input
@@ -219,7 +239,7 @@ export const LobbyChatComponent: React.FC<LobbyChatComponentProps> = ({ lobbyId,
               disabled={!connected}
               className="lobby-chat__input"
           />
-          <button type="submit" className="lobby-chat__send-btn" disabled={!connected || !draft.trim()}>
+          <button type="submit" className="lobby-chat__send-btn" disabled={running || !connected || !draft.trim()}>
             Send
           </button>
         </form>
@@ -227,16 +247,27 @@ export const LobbyChatComponent: React.FC<LobbyChatComponentProps> = ({ lobbyId,
   );
 };
 
-const CommandPrompt: React.FC<{ pending: PendingCommand; onCancel: () => void }> = ({ pending, onCancel }) => {
-  const { command, outcome } = pending;
-  const arg = outcome.missingArgs[0];
+interface CommandPromptProps {
+  pending: PendingCommand;
+  onBack: () => void;
+  onCancel: () => void;
+}
+
+const CommandPrompt: React.FC<CommandPromptProps> = ({ pending, onBack, onCancel }) => {
+  const { command, monad } = pending;
+  const arg = monad.pause!.missingSpecs[0];
   return (
       <div className="mt-2 flex shrink-0 items-start gap-2 rounded-md border-2 border-(--lobby-panel-border) bg-(--lobby-sidebar-bg) px-2.5 py-1.5">
         <div className="flex min-w-0 flex-col">
           <span className="text-sm font-semibold text-(--lobby-icon-gold)">/{command.name}</span>
           <span className="text-xs text-(--lobby-text)">{arg.prompt ?? `Enter ${arg.name}`}</span>
-          {outcome.error && <span className="text-xs text-(--lobby-text) opacity-75">{outcome.error}</span>}
+          {monad.error && <span className="text-xs text-(--lobby-text) opacity-75">{monad.error}</span>}
         </div>
+        {monad.canRollback("answer") && (
+            <button type="button" className="cursor-pointer text-xs text-(--lobby-icon-gold)" onClick={onBack}>
+              Back
+            </button>
+        )}
         <button
             type="button"
             className="ms-auto cursor-pointer text-xs text-(--lobby-text) opacity-75 hover:opacity-100"
