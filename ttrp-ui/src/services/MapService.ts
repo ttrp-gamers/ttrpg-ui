@@ -20,6 +20,11 @@ export const MapService = {
     await api.delete(`/v1/map/${mapId}`);
   },
 
+  exportMapPdf: async (mapId) => {
+    const response = await api.get(`/v1/map/${mapId}/pdf`, { responseType: "blob" });
+    return response.data;
+  },
+
   createMap: async (mapRequest) => {
     const response = await api.post("/v1/map", mapRequest);
     return response.data;
