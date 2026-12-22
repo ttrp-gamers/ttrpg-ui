@@ -1,5 +1,6 @@
 import { useState } from "react";
 import "./Map.css";
+import { MapService } from "../../services/MapService";
 import MapList from "./components/MapList";
 import CreateMap from "./components/CreateMap";
 import MapEditing from "./components/MapEditing";
@@ -13,6 +14,7 @@ export default function Map() {
 
   // From main: placed assets on the active map canvas
   const [placedAssets, setPlacedAssets] = useState([]);
+  const [saving, setSaving] = useState(false);
 
   const handleMapCreated = () => {
     setRefreshKey((k) => k + 1);
@@ -40,28 +42,68 @@ export default function Map() {
       widthInCells: 4,
       heightInCells: 4,
       rotation: 0,
+      isLocked: false,
     };
     setPlacedAssets((prev) => [...prev, newPlacedAsset]);
   };
 
+  const handleSaveMapState = async () => {
+    if (!selectedMap?.id) return;
+
+    const payload = {
+      mapId: selectedMap.id,
+      mapObjects: placedAssets.map((item, idx) => ({
+        assetId: item.assetId ?? item.id,
+        gridX: item.gridX,
+        gridY: item.gridY,
+        widthInCells: item.widthInCells || 4,
+        heightInCells: item.heightInCells || 4,
+        rotation: item.rotation || 0,
+        zIndex: idx,
+        isLocked: Boolean(item.isLocked),
+      })),
+    };
+
+    try {
+      setSaving(true);
+      await MapService.saveMapState(payload);
+      alert("Map state saved successfully!");
+    } catch (err) {
+      console.error("Failed to save map state:", err);
+      alert("Error saving map state.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
-    <div className="mapPage">
-      <div className="map-top-bar justify-content-center">
-        <ImportExportAssets />
+    <div className="mapPage d-flex">
+      <aside className="map-sidebar flex-column gap-3 flex-shrink-0">
+        <button
+          className="btn btn-primary w-100"
+          onClick={handleSaveMapState}
+          disabled={saving || !selectedMap}
+        >
+          {saving ? "Saving..." : "Save State"}
+        </button>
         <MapList
           refreshKey={refreshKey}
           selectedMap={selectedMap}
           onSelectMap={handleSelectMap}
           onMapDeleted={handleMapDeleted}
         />
-        <CreateMap onMapCreated={handleMapCreated} />
         <AssetManagment onSelectAsset={handleAddAssetToMap} />
-      </div>
-      <MapEditing
-        selectedMap={selectedMap}
-        placedAssets={placedAssets}
-        setPlacedAssets={setPlacedAssets}
-      />
+        <CreateMap onMapCreated={handleMapCreated} />
+
+        <ImportExportAssets />
+      </aside>
+      <main className="flex-grow-1 overflow-auto p-3">
+        <MapEditing
+          selectedMap={selectedMap}
+          placedAssets={placedAssets}
+          setPlacedAssets={setPlacedAssets}
+        />
+      </main>
     </div>
   );
 }
