@@ -11,6 +11,7 @@ export default function PlacedAsset({
   isLocked,
   onSelect,
   onUpdateAsset,
+  onContextMenu,
 }) {
   const BACKEND_BASE_URL = "http://localhost:8080";
   const shapeRef = useRef();
@@ -57,6 +58,11 @@ export default function PlacedAsset({
         draggable={!isLocked}
         onClick={onSelect}
         onTap={onSelect}
+        onContextMenu={(e) => {
+          e.evt.preventDefault();
+          e.cancelBubble = true;
+          onContextMenu?.(e, item);
+        }}
         onDragEnd={(e) => {
           // Calculate discrete grid cell from center point
           const relX = e.target.x() - frameX;

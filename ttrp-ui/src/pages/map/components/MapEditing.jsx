@@ -16,6 +16,7 @@ export default function MapEditing({
   const [selectedInstanceId, setSelectedInstanceId] = useState(null);
   const [isLockMode, setIsLockMode] = useState(false);
   const [isDeleteMode, setIsDeleteMode] = useState(false);
+  const [contextMenu, setContextMenu] = useState(null);
   const BACKEND_BASE_URL = "http://localhost:8080";
 
   // Load or clear map whenever the user selects/deletes a map in MapList
@@ -156,6 +157,7 @@ export default function MapEditing({
   const checkDeselect = (e) => {
     const clickedStage = e.target === e.target.getStage();
     const clickedGridLine = e.target.className === "Line";
+    setContextMenu(null);
     const clickedBackground =
       e.target.attrs.id === "map-background" ||
       e.target.getLayer()?.index === 0;
@@ -166,9 +168,20 @@ export default function MapEditing({
   };
 
   const handleOutsideClick = (e) => {
+    if (!e.target.closest(".asset-context-menu")) {
+      setContextMenu(null);
+    }
     if (!e.target.closest("button") && !e.target.closest(".konvajs-content")) {
       setSelectedInstanceId(null);
     }
+  };
+
+  const handleAssetContextMenu = (e, item) => {
+    setContextMenu({
+      x: e.evt.clientX,
+      y: e.evt.clientY,
+      item,
+    });
   };
 
   const fullImageUrl = mapState?.backgroundPath
@@ -269,10 +282,26 @@ export default function MapEditing({
                 isLocked={Boolean(item.isLocked)}
                 onSelect={() => handleAssetClick(item.instanceId)}
                 onUpdateAsset={handleUpdateAsset}
+                onContextMenu={handleAssetContextMenu}
               />
             ))}
           </Layer>
         </Stage>
+        {contextMenu && (
+            <div
+              className="asset-context-menu card p-2"
+              style={{
+                position: "fixed",
+                top: contextMenu.y,
+                left: contextMenu.x,
+                zIndex: 1000,
+                minWidth: "150px",
+              }}
+            >
+              <div>Sample menu</div>
+              <small className="text-muted">{contextMenu.item.name}</small>
+            </div>
+          )}
       </div>
     </div>
   );
