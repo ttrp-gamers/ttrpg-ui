@@ -1,6 +1,8 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Stage, Layer, Line } from "react-konva";
+import useImage from "use-image";
 import { useMapState } from "./../helper/useMapState";
+import { getContrastingTokenFrameColor } from "../helper/tokenFrameColor";
 import { MapService } from "../../../services/MapService";
 import MapBackground from "./MapBackground";
 import PlacedAsset from "./PlacedAsset";
@@ -40,6 +42,10 @@ export default function MapEditing({
   const panPointerRef = useRef(null);
   const resolvedMapState = sharedMapState === undefined ? mapState : sharedMapState;
   const BACKEND_BASE_URL = "http://localhost:8080";
+  const fullImageUrl = resolvedMapState?.backgroundPath
+    ? `${BACKEND_BASE_URL}${resolvedMapState.backgroundPath}`
+    : null;
+  const [mapImage] = useImage(fullImageUrl || "", "anonymous");
 
   useEffect(() => {
     if (!isLobbyMode || !canvasContainerRef.current) return undefined;
@@ -74,6 +80,39 @@ export default function MapEditing({
   const rows = resolvedMapState?.rows || 18;
   const mapWidth = columns * grid;
   const mapHeight = rows * grid;
+  const mapSampleContext = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = mapWidth;
+    canvas.height = mapHeight;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return null;
+    context.fillStyle = "#f0f0f0";
+    context.fillRect(0, 0, mapWidth, mapHeight);
+    if (mapImage) context.drawImage(mapImage, 0, 0, mapWidth, mapHeight);
+    return context;
+  }, [mapImage, mapWidth, mapHeight]);
+  const tokenFrameColors = useMemo(() => {
+    if (!mapSampleContext) return new Map();
+
+    return new Map(placedAssets
+      .filter((item) => item.tokenType)
+      .map((item) => {
+        const widthInCells = item.widthInCells || 4;
+        const heightInCells = item.heightInCells || 4;
+        const radius = Math.max(
+          0,
+          (Math.min(widthInCells, heightInCells) * grid) / 2 - 1,
+        );
+        const frameColor = getContrastingTokenFrameColor(
+          mapSampleContext,
+          (item.gridX + 0.5) * grid,
+          (item.gridY + 0.5) * grid,
+          radius,
+        );
+        return [item.instanceId, frameColor];
+      })
+      .filter(([, frameColor]) => frameColor));
+  }, [mapSampleContext, placedAssets, grid]);
   const stageScale = isLobbyMode ? zoom * MAP_BASE_SCALE : 1;
   const frameX = (canvasSize.width - mapWidth) / 2;
   const frameY = (canvasSize.height - mapHeight) / 2;
@@ -362,10 +401,6 @@ export default function MapEditing({
     }
   };
 
-  const fullImageUrl = resolvedMapState?.backgroundPath
-    ? `${BACKEND_BASE_URL}${resolvedMapState.backgroundPath}`
-    : null;
-
   return (
     <div onMouseDown={handleOutsideClick}>
       <div
@@ -487,7 +522,7 @@ export default function MapEditing({
               frameY={frameY}
               mapWidth={mapWidth}
               mapHeight={mapHeight}
-              mapImageSrc={fullImageUrl}
+              mapImage={mapImage}
             />
           </Layer>
           <Layer>
@@ -499,6 +534,7 @@ export default function MapEditing({
               <PlacedAsset
                 key={item.instanceId}
                 item={item}
+                frameColor={tokenFrameColors.get(item.instanceId)}
                 frameX={frameX}
                 frameY={frameY}
                 grid={grid}

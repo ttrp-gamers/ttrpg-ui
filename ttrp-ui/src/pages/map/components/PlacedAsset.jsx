@@ -9,6 +9,7 @@ const TOKEN_FRAME_WIDTH = 2;
 
 export default function PlacedAsset({
   item,
+  frameColor = TOKEN_FRAME_COLOR,
   frameX,
   frameY,
   grid,
@@ -156,7 +157,7 @@ export default function PlacedAsset({
             x={itemWidth / 2}
             y={itemHeight / 2}
             radius={tokenRadius}
-            stroke={TOKEN_FRAME_COLOR}
+            stroke={frameColor}
             strokeWidth={TOKEN_FRAME_WIDTH}
             listening={false}
           />
