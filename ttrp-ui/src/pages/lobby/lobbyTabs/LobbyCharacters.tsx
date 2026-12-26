@@ -47,7 +47,7 @@ export default function LobbyCharacters() {
 
     return (
         <div className="lobby-characters-view">
-            <SavedCharacters onView={setLastViewedCharacter} />
+            <SavedCharacters onView={setLastViewedCharacter} characters={undefined} loading={undefined} onRefresh={undefined} onCharacterUpdated={undefined} onEdit={undefined} onDelete={undefined} onExportPdf={undefined} />
         </div>
     );
 }

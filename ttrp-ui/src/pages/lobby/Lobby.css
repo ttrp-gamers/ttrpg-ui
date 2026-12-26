@@ -121,7 +121,7 @@
 }
 
 .lobby-characters-view article.card {
-    border: 1px solid rgba(197, 158, 103, 0.4);
+    border-color: var(--bronze) !important;
     border-radius: 0.6rem;
     background: linear-gradient(145deg, rgba(66, 39, 25, 0.86), rgba(29, 21, 16, 0.96));
     color: var(--lobby-text);
@@ -134,7 +134,7 @@
 
 .lobby-characters-view article[draggable="true"]:hover {
     transform: translateY(-2px);
-    border-color: var(--gold);
+    border-color: var(--gold) !important;
 }
 
 .lobby-characters-view article .card-body {
@@ -153,7 +153,8 @@
 .lobby-characters-view .btn-outline-primary,
 .lobby-characters-view .btn-outline-info,
 .lobby-characters-view .btn-outline-secondary,
-.lobby-characters-view .btn-outline-danger {
+.lobby-characters-view .btn-outline-danger,
+.lobby-characters-view .btn-outline-light {
     border-color: var(--gold);
     color: var(--gold-light);
 }
@@ -161,7 +162,8 @@
 .lobby-characters-view .btn-outline-primary:hover,
 .lobby-characters-view .btn-outline-info:hover,
 .lobby-characters-view .btn-outline-secondary:hover,
-.lobby-characters-view .btn-outline-danger:hover {
+.lobby-characters-view .btn-outline-danger:hover,
+.lobby-characters-view .btn-outline-light:hover {
     border-color: var(--gold-light);
     background: var(--wood-light);
     color: #fff8e9;
