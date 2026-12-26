@@ -64,7 +64,7 @@ export default function ImportExportAssets() {
   };
 
   return (
-    <div className="card">
+    <div className="card map-import-controls">
       <div className="card-body">
         <h5 className="card-title">Import Maps &amp; Assets</h5>
 

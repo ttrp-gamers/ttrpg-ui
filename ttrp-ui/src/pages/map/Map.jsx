@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useParams } from "react-router-dom";
 import "./Map.css";
 import { MapService } from "../../services/MapService";
 import MapList from "./components/MapList";
@@ -6,8 +7,18 @@ import CreateMap from "./components/CreateMap";
 import MapEditing from "./components/MapEditing";
 import AssetManagment from "./components/AssetManagment";
 import ImportExportAssets from "./components/ImportExportAssets";
+import LobbyMap from "./LobbyMap";
 
 export default function Map() {
+  const { lobbyId: rawLobbyId } = useParams();
+  const lobbyId = Number(rawLobbyId);
+  if (Number.isInteger(lobbyId) && lobbyId > 0) {
+    return <LobbyMap lobbyId={lobbyId} />;
+  }
+  return <MapWorkspace />;
+}
+
+function MapWorkspace() {
   // From feature/map-categories-delete: map list refresh & active map selection
   const [refreshKey, setRefreshKey] = useState(0);
   const [selectedMap, setSelectedMap] = useState(null);

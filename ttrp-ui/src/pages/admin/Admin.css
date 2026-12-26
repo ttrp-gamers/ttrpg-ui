@@ -1,4 +1,22 @@
+.admin-page {
+    min-height: calc(100vh - var(--navbar-height));
+    padding: clamp(1rem, 3vw, 2rem);
+    color: var(--text);
+}
+
 .admin_panel {
-    margin: 20px;
-    min-height: 80vh;
+    max-width: 1200px;
+    min-height: 75vh;
+    margin: 0 auto;
+    padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.admin_panel > h2 {
+    margin: 0 0 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid rgba(246, 198, 107, 0.4);
+    color: var(--gold-light);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.35rem, 3vw, 1.75rem);
+    text-shadow: 2px 2px 0 #32190c;
 }

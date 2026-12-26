@@ -1,10 +1,9 @@
 .admin-query-builder {
     margin-bottom: 20px;
-    padding: 16px;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    background-color: #f8fafc;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    padding: 1rem;
+    border: 1px solid var(--lobby-panel-border);
+    border-radius: 0.65rem;
+    background: rgba(25, 14, 8, 0.42);
 }
 
 .admin-query-builder__header {
@@ -24,49 +23,27 @@
 .query-select,
 .query-input {
     padding: 8px 12px;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    background-color: #ffffff;
     font-size: 14px;
-    color: #1e293b;
-    outline: none;
     transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.query-select:focus,
-.query-input:focus {
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
 }
 
 .ascending-button {
     padding: 8px 12px;
-    background-color: #f1f5f9;
-    border: 1px solid #cbd5e1;
+    background-color: rgba(92, 61, 40, 0.5);
+    border: 1px solid rgba(200, 155, 60, 0.45);
     border-radius: 6px;
     font-size: 14px;
     font-weight: 500;
-    color: #475569;
+    color: var(--gold-light);
     cursor: pointer;
     transition: background-color 0.2s;
 }
 
 .ascending-button:hover {
-    background-color: #e2e8f0;
+    background-color: var(--wood-light);
 }
 
 .add-button {
     padding: 8px 16px;
-    background-color: #2563eb;
-    border: none;
-    border-radius: 6px;
     font-size: 14px;
-    font-weight: 500;
-    color: #ffffff;
-    cursor: pointer;
-    transition: background-color 0.2s;
-}
-
-.add-button:hover {
-    background-color: #1d4ed8;
 }

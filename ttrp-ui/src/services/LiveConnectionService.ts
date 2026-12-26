@@ -16,6 +16,33 @@ export interface LiveConnection {
   name: string;
 }
 
+export interface LobbyMapObject {
+  instanceId: string;
+  assetId: number | null;
+  name: string;
+  assetPath: string | null;
+  tokenType: "CHARACTER" | "MONSTER" | null;
+  tokenId: number | null;
+  ownerUserId: number | null;
+  tokenUrl: string | null;
+  gridX: number;
+  gridY: number;
+  widthInCells: number;
+  heightInCells: number;
+  rotation: number;
+  zIndex: number;
+}
+
+export interface LobbyMapState {
+  mapId: number;
+  name: string;
+  backgroundPath: string;
+  columns: number;
+  rows: number;
+  gridSize: number;
+  objects: LobbyMapObject[];
+}
+
 // someone currently in a live connection (joined over the socket)
 export interface LiveConnectionParticipant {
   userId: number;
@@ -41,6 +68,21 @@ export const LiveConnectionService = {
 
   getParticipants: async (liveConnectionId: number): Promise<LiveConnectionParticipant[]> => {
     const response = await api.get(`/v1/live-connections/${liveConnectionId}/participants`);
+    return response.data;
+  },
+
+  getMapState: async (liveConnectionId: number): Promise<LobbyMapState | null> => {
+    const response = await api.get(`/v1/live-connections/${liveConnectionId}/map-state`);
+    return response.data || null;
+  },
+
+  selectMap: async (liveConnectionId: number, mapId: number): Promise<LobbyMapState> => {
+    const response = await api.put(`/v1/live-connections/${liveConnectionId}/map`, { mapId });
+    return response.data;
+  },
+
+  saveMapState: async (liveConnectionId: number, state: LobbyMapState): Promise<LobbyMapState> => {
+    const response = await api.put(`/v1/live-connections/${liveConnectionId}/map-state`, state);
     return response.data;
   },
 
