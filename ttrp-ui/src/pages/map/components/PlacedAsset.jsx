@@ -14,6 +14,7 @@ export default function PlacedAsset({
   grid,
   isSelected,
   draggable = true,
+  isLocked = false,
   onSelect,
   onUpdateAsset,
 }) {
@@ -37,7 +38,6 @@ export default function PlacedAsset({
       : ""
   );
 
-  // Use dynamic cell size from item (defaults to 2x2 = 80x80)
   const widthInCells = item.widthInCells || 4;
   const heightInCells = item.heightInCells || 4;
   const itemWidth = widthInCells * grid;
@@ -112,7 +112,7 @@ export default function PlacedAsset({
     offsetX: itemWidth / 2,
     offsetY: itemHeight / 2,
     rotation: item.rotation || 0,
-    draggable,
+    draggable: draggable && !isLocked,
     onClick: onSelect,
     onTap: onSelect,
     onDragEnd: handleDragEnd,
@@ -165,7 +165,7 @@ export default function PlacedAsset({
         <Image {...assetProps} image={image} />
       )}
 
-      {isSelected && (
+      {isSelected && !isLocked && (
         <Transformer
           ref={trRef}
           flipEnabled={false}

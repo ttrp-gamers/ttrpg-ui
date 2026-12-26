@@ -4,6 +4,7 @@ import { useMapState } from "./../helper/useMapState";
 import { MapService } from "../../../services/MapService";
 import MapBackground from "./MapBackground";
 import PlacedAsset from "./PlacedAsset";
+import "../Map.css";
 
 const MIN_MAP_ZOOM = 0.5;
 const MAX_MAP_ZOOM = 3;
@@ -24,6 +25,7 @@ export default function MapEditing({
   const { mapState, fetchMapState, clearMapState } = useMapState();
   const [saving, setSaving] = useState(false);
   const [selectedInstanceId, setSelectedInstanceId] = useState(null);
+  const [isLockMode, setIsLockMode] = useState(false);
   const [isDeleteMode, setIsDeleteMode] = useState(false);
   const [assetPendingDelete, setAssetPendingDelete] = useState(null);
   const [zoom, setZoom] = useState(1);
@@ -148,6 +150,7 @@ export default function MapEditing({
         heightInCells: obj.heightInCells || 4,
         rotation: obj.rotation || 0,
         zIndex: obj.zIndex ?? index,
+        isLocked: Boolean(obj.isLocked),
       }));
       setPlacedAssets(loadedAssets);
     } else {
@@ -173,6 +176,7 @@ export default function MapEditing({
             heightInCells: item.heightInCells || 4,
             rotation: item.rotation || 0,
             zIndex: idx,
+            isLocked: Boolean(item.isLocked),
           })),
         };
         await MapService.saveMapState(payload);
@@ -226,8 +230,22 @@ export default function MapEditing({
     if (!canModifyItem(item)) return;
     if (isDeleteMode) {
       setAssetPendingDelete(item);
+    } else if (isLockMode) {
+      const updated = placedAssets.map((asset) =>
+        asset.instanceId === instanceId
+          ? { ...asset, isLocked: !asset.isLocked }
+          : asset,
+      );
+      setPlacedAssets(updated);
+      if (isLobbyMode) onStateChange?.(updated);
+      if (selectedInstanceId === instanceId) {
+        setSelectedInstanceId(null);
+      }
     } else {
-      setSelectedInstanceId(instanceId);
+      const clicked = placedAssets.find((i) => i.instanceId === instanceId);
+      if (!clicked?.isLocked) {
+        setSelectedInstanceId(instanceId);
+      }
     }
   };
 
@@ -327,11 +345,19 @@ export default function MapEditing({
   };
 
   const checkDeselect = (e) => {
-    const clickedOnEmpty =
-      e.target === e.target.getStage() ||
-      e.target.className === "Line" ||
-      e.target.attrs.id === "map-background";
-    if (clickedOnEmpty) {
+    const clickedStage = e.target === e.target.getStage();
+    const clickedGridLine = e.target.className === "Line";
+    const clickedBackground =
+      e.target.attrs.id === "map-background" ||
+      e.target.getLayer()?.index === 0;
+
+    if (clickedStage || clickedGridLine || clickedBackground) {
+      setSelectedInstanceId(null);
+    }
+  };
+
+  const handleOutsideClick = (e) => {
+    if (!e.target.closest("button") && !e.target.closest(".konvajs-content")) {
       setSelectedInstanceId(null);
     }
   };
@@ -341,7 +367,7 @@ export default function MapEditing({
     : null;
 
   return (
-    <>
+    <div onMouseDown={handleOutsideClick}>
       <div
         className={isLobbyMode ? "lobby-map-controls" : undefined}
         style={isLobbyMode ? undefined : { top: 10, right: 10, zIndex: 10, position: "relative" }}
@@ -375,17 +401,33 @@ export default function MapEditing({
         >
           {saving ? "Saving..." : isLobbyMode ? "Save and Sync" : "Save State"}
         </button>
-        {canUseDeleteMode && <button
-          className={isDeleteMode ? "btn btn-danger" : "btn btn-outline-danger"}
-          onClick={() => {
-            setIsDeleteMode((prev) => !prev);
-            setSelectedInstanceId(null);
-          }}
-          style={{ marginLeft: "8px" }}
-        >
-          {isDeleteMode ? "Delete Mode: ON (Click asset)" : "Delete Mode"}
-        </button>}
-        {selectedAsset && canModifyItem(selectedAsset) && !isDeleteMode && (
+        {canUseDeleteMode && (
+          <button
+            className={isDeleteMode ? "btn btn-danger" : "btn btn-outline-danger"}
+            onClick={() => {
+              setIsDeleteMode((prev) => !prev);
+              setIsLockMode(false);
+              setSelectedInstanceId(null);
+            }}
+            style={{ marginLeft: "8px" }}
+          >
+            {isDeleteMode ? "Delete Mode: ON (Click asset)" : "Delete Mode"}
+          </button>
+        )}
+        {!isLobbyMode && (
+          <button
+            className={isLockMode ? "btn btn-primary" : "btn btn-outline-primary"}
+            onClick={() => {
+              setIsLockMode((prev) => !prev);
+              setIsDeleteMode(false);
+              setSelectedInstanceId(null);
+            }}
+            style={{ marginLeft: "8px" }}
+          >
+            {isLockMode ? "Lock Mode: ON (Click asset)" : "Lock Mode"}
+          </button>
+        )}
+        {selectedAsset && canModifyItem(selectedAsset) && !isDeleteMode && !isLockMode && (
           <>
             <button
               className="btn btn-secondary"
@@ -461,8 +503,13 @@ export default function MapEditing({
                 frameY={frameY}
                 grid={grid}
                 isSelected={
-                  !isDeleteMode && canModifyItem(item) && item.instanceId === selectedInstanceId
+                  !isDeleteMode &&
+                  !isLockMode &&
+                  canModifyItem(item) &&
+                  !item.isLocked &&
+                  item.instanceId === selectedInstanceId
                 }
+                isLocked={Boolean(item.isLocked)}
                 draggable={canModifyItem(item)}
                 onSelect={() => handleAssetClick(item.instanceId)}
                 onUpdateAsset={handleUpdateAsset}
@@ -525,6 +572,6 @@ export default function MapEditing({
           </section>
         </div>
       )}
-    </>
+    </div>
   );
 }

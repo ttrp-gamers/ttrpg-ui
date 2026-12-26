@@ -376,3 +376,20 @@
     left: 0.5rem;
   }
 }
+
+.mapPage {
+  color: var(--text);
+  font-family: Georgia, "Times New Roman", serif;
+  width: 100%;
+  min-height: 100vh;
+}
+
+.map-sidebar {
+  width: 300px;
+  max-height: 100vh;
+  overflow-y: auto;
+  padding: 12px;
+}
+.map-sidebar > * + * {
+  margin-top: 16px;
+}
