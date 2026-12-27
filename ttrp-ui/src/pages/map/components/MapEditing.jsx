@@ -298,8 +298,11 @@ export default function MapEditing({
                 minWidth: "150px",
               }}
             >
-              <div>Sample menu</div>
-              <small className="text-muted">{contextMenu.item.name}</small>
+              <button className="btn btn-outline-danger">delete</button>
+              <button className="btn btn-outline-primary">lock</button>
+              <button className="btn btn-outline-secondary">Forward</button>
+              <button className="btn btn-outline-secondary">Backward</button>
+             
             </div>
           )}
       </div>
