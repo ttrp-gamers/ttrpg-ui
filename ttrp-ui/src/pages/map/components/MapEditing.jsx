@@ -502,7 +502,7 @@ export default function MapEditing({
         title={isLobbyMode ? "Scroll to zoom; use the middle mouse button to pan" : undefined}
         onDragOver={(event) => { if (isLobbyMode) event.preventDefault(); }}
         onDrop={handleDrop}
-        style={isLobbyMode ? undefined : { position: "fixed", inset: 0, zIndex: 0 }}
+        style={isLobbyMode ? undefined : { position: "absolute", inset: 0, zIndex: 0 }}
       >
         <Stage
           ref={stageRef}

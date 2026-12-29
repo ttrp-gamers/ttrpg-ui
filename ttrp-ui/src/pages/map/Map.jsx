@@ -108,7 +108,7 @@ function MapWorkspace() {
 
         <ImportExportAssets />
       </aside>
-      <main className="flex-grow-1 overflow-auto p-3">
+      <main className="map-main">
         <MapEditing
           selectedMap={selectedMap}
           placedAssets={placedAssets}

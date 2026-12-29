@@ -1,3 +1,11 @@
+.map-main{
+  position: relative;
+  isolation: isolate;
+  flex-grow: 1;
+  height: 100vh;
+  overflow: hidden;
+  padding: 12px;
+}
 .map-page-container {
   position: relative;
   width: 100vw;
@@ -389,6 +397,8 @@
   max-height: 100vh;
   overflow-y: auto;
   padding: 12px;
+  position: relative;
+  z-index: 10;
 }
 .map-sidebar > * + * {
   margin-top: 16px;
