@@ -46,7 +46,17 @@
   touch-action: none;
 }
 
-.lobby-map-canvas.is-panning {
+.map-editor-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  cursor: default;
+  touch-action: none;
+}
+
+.lobby-map-canvas.is-panning,
+.map-editor-canvas.is-panning {
   cursor: grabbing;
 }
 
@@ -224,7 +234,7 @@
   color: #fff8e9;
 }
 
-.lobby-map-controls {
+.map-editor-controls {
   position: absolute;
   top: 1rem;
   right: 1rem;
@@ -241,14 +251,14 @@
   box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.4);
 }
 
-.lobby-map-controls .btn {
+.map-editor-controls .btn {
   margin-left: 0 !important;
   border-color: var(--gold);
   background-color: var(--lobby-tab-active-bg);
   color: var(--gold-light);
 }
 
-.lobby-map-controls .btn:hover:not(:disabled) {
+.map-editor-controls .btn:hover:not(:disabled) {
   border-color: var(--gold-light);
   background-color: var(--wood-light);
   color: #fff8e9;
@@ -370,7 +380,7 @@
     padding: 0.85rem;
   }
 
-  .lobby-map-controls {
+  .map-editor-controls {
     top: auto;
     right: 0.5rem;
     bottom: 0.5rem;

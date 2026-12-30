@@ -17,6 +17,7 @@ export default function PlacedAsset({
   isSelected,
   draggable = true,
   isLocked = false,
+  canTransform = true,
   onSelect,
   onUpdateAsset,
 }) {
@@ -157,7 +158,7 @@ export default function PlacedAsset({
         <Image {...assetProps} image={image} />
       )}
 
-      {isSelected && !isLocked && (
+      {isSelected && !isLocked && canTransform && (
         <Transformer
           ref={trRef}
           flipEnabled={false}

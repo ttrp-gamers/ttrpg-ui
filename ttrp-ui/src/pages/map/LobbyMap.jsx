@@ -6,6 +6,7 @@ import { LiveConnectionService } from "../../services/LiveConnectionService";
 import { MapService } from "../../services/MapService";
 import { Socket } from "../../services/Socket";
 import MapEditing from "./components/MapEditing";
+import { LOBBY_MAP_FEATURES } from "./components/mapEditingFeatures";
 
 export default function LobbyMap({ lobbyId }) {
   const { user } = useAuth();
@@ -170,6 +171,7 @@ export default function LobbyMap({ lobbyId }) {
           canEditAll={isHost}
           currentUserId={user?.id}
           isLobbyMode
+          features={LOBBY_MAP_FEATURES}
         />
       )}
     </div>

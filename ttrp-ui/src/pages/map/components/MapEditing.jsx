@@ -9,6 +9,7 @@ import MapBackground from "./MapBackground";
 import PlacedAsset from "./PlacedAsset";
 import MapEditingToolbar from "./MapEditingToolbar";
 import MapDeleteConfirmation from "./MapDeleteConfirmation";
+import { MAP_PAGE_FEATURES } from "./mapEditingFeatures";
 import "../Map.css";
 
 const MIN_MAP_ZOOM = 0.5;
@@ -26,7 +27,9 @@ export default function MapEditing({
   canEditAll = true,
   currentUserId,
   isLobbyMode = false,
+  features: featureOverrides = MAP_PAGE_FEATURES,
 }) {
+  const features = { ...MAP_PAGE_FEATURES, ...featureOverrides };
   const { mapState, fetchMapState, clearMapState } = useMapState();
   const [saving, setSaving] = useState(false);
   const [selectedInstanceId, setSelectedInstanceId] = useState(null);
@@ -36,10 +39,7 @@ export default function MapEditing({
   const [zoom, setZoom] = useState(1);
   const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
-  const [canvasSize, setCanvasSize] = useState({
-    width: window.innerWidth,
-    height: window.innerHeight,
-  });
+  const [canvasSize, setCanvasSize] = useState({ width: 1, height: 1 });
   const stageRef = useRef(null);
   const canvasContainerRef = useRef(null);
   const panPointerRef = useRef(null);
@@ -50,7 +50,7 @@ export default function MapEditing({
   const [mapImage] = useImage(fullImageUrl || "", "anonymous");
 
   useEffect(() => {
-    if (!isLobbyMode || !canvasContainerRef.current) return undefined;
+    if (!canvasContainerRef.current) return undefined;
     const observer = new ResizeObserver(([entry]) => {
       const width = Math.max(1, Math.floor(entry.contentRect.width));
       const height = Math.max(1, Math.floor(entry.contentRect.height));
@@ -62,7 +62,7 @@ export default function MapEditing({
     });
     observer.observe(canvasContainerRef.current);
     return () => observer.disconnect();
-  }, [isLobbyMode]);
+  }, []);
 
   // Load or clear map whenever the user selects/deletes a map in MapList
   useEffect(() => {
@@ -115,7 +115,7 @@ export default function MapEditing({
       })
       .filter(([, frameColor]) => frameColor));
   }, [mapSampleContext, placedAssets, grid]);
-  const stageScale = isLobbyMode ? zoom * MAP_BASE_SCALE : 1;
+  const stageScale = features.zoom ? zoom * (isLobbyMode ? MAP_BASE_SCALE : 1) : 1;
   const frameX = (canvasSize.width - mapWidth) / 2;
   const frameY = (canvasSize.height - mapHeight) / 2;
   const stageOffsetX = canvasSize.width * (1 - stageScale) / 2 + panOffset.x;
@@ -129,13 +129,13 @@ export default function MapEditing({
   };
 
   const handleMapWheel = (event) => {
-    if (!isLobbyMode || event.evt.deltaY === 0) return;
+    if (!features.zoom || event.evt.deltaY === 0) return;
     event.evt.preventDefault();
     changeZoom(event.evt.deltaY < 0 ? MAP_ZOOM_STEP : -MAP_ZOOM_STEP);
   };
 
   const handleStageMouseDown = (event) => {
-    if (isLobbyMode && event.evt.button === 1) {
+    if (features.pan && event.evt.button === 1) {
       event.evt.preventDefault();
       panPointerRef.current = { x: event.evt.clientX, y: event.evt.clientY };
       setIsPanning(true);
@@ -266,12 +266,31 @@ export default function MapEditing({
     if (isLobbyMode) onStateChange?.(updated);
   };
 
+  const canModifyItem = (item) => {
+    if (!item) return false;
+    if (item.tokenType) {
+      return features.moveTokens && item.ownerUserId === currentUserId;
+    }
+    return features.editAssets && canEditAll;
+  };
+  const canDeleteItem = (item) => {
+    if (!item) return false;
+    if (item.tokenType) {
+      return features.deleteTokens && canModifyItem(item);
+    }
+    return features.editAssets && canEditAll;
+  };
+  const canTransformItem = (item) => (
+    item?.tokenType
+      ? features.transformTokens && canModifyItem(item)
+      : canModifyItem(item)
+  );
+
   const handleAssetClick = (instanceId) => {
     const item = placedAssets.find((asset) => asset.instanceId === instanceId);
-    if (!canModifyItem(item)) return;
-    if (isDeleteMode) {
+    if (isDeleteMode && canDeleteItem(item)) {
       setAssetPendingDelete(item);
-    } else if (isLockMode) {
+    } else if (isLockMode && features.lockAssets && canModifyItem(item)) {
       const updated = placedAssets.map((asset) =>
         asset.instanceId === instanceId
           ? { ...asset, isLocked: !asset.isLocked }
@@ -283,15 +302,14 @@ export default function MapEditing({
         setSelectedInstanceId(null);
       }
     } else {
-      const clicked = placedAssets.find((i) => i.instanceId === instanceId);
-      if (!clicked?.isLocked) {
+      if (canModifyItem(item) && !item?.isLocked) {
         setSelectedInstanceId(instanceId);
       }
     }
   };
 
   const handleConfirmDelete = () => {
-    if (!assetPendingDelete || !canModifyItem(assetPendingDelete)) {
+    if (!assetPendingDelete || !canDeleteItem(assetPendingDelete)) {
       setAssetPendingDelete(null);
       return;
     }
@@ -316,7 +334,7 @@ export default function MapEditing({
     if (!selectedInstanceId) return;
 
     const index = placedAssets.findIndex((item) => item.instanceId === selectedInstanceId);
-    if (index === -1 || !canModifyItem(placedAssets[index])) return;
+    if (index === -1 || !features.reorderAssets || !canModifyItem(placedAssets[index])) return;
     const updated = [...placedAssets];
     const [selectedItem] = updated.splice(index, 1);
     if (direction === "front") updated.push(selectedItem);
@@ -328,19 +346,12 @@ export default function MapEditing({
     if (isLobbyMode) onStateChange?.(reordered);
   };
 
-  const canModifyItem = (item) => {
-    if (!item) return false;
-    if (item.tokenType) return item.ownerUserId === currentUserId;
-    return canEditAll;
-  };
   const selectedAsset = placedAssets.find((item) => item.instanceId === selectedInstanceId);
-  const canUseDeleteMode = canEditAll || placedAssets.some((item) =>
-    item.tokenType === "CHARACTER" && item.ownerUserId === currentUserId,
-  );
+  const canUseDeleteMode = placedAssets.some(canDeleteItem);
 
   const handleDrop = (event) => {
     event.preventDefault();
-    if (!isLobbyMode || !resolvedMapState) return;
+    if (!features.placeTokens || !resolvedMapState) return;
     const rawToken = event.dataTransfer.getData("application/json");
     if (!rawToken) return;
 
@@ -407,6 +418,7 @@ export default function MapEditing({
     <div onMouseDown={handleOutsideClick}>
       <MapEditingToolbar
         isLobbyMode={isLobbyMode}
+        features={features}
         zoom={zoom}
         minZoom={MIN_MAP_ZOOM}
         maxZoom={MAX_MAP_ZOOM}
@@ -431,11 +443,10 @@ export default function MapEditing({
 
       <div
         ref={canvasContainerRef}
-        className={isLobbyMode ? `lobby-map-canvas${isPanning ? " is-panning" : ""}` : undefined}
-        title={isLobbyMode ? "Scroll to zoom; use the middle mouse button to pan" : undefined}
-        onDragOver={(event) => { if (isLobbyMode) event.preventDefault(); }}
+        className={`${isLobbyMode ? "lobby-map-canvas" : "map-editor-canvas"}${isPanning ? " is-panning" : ""}`}
+        title={`${features.zoom ? "Scroll to zoom" : ""}${features.zoom && features.pan ? "; " : ""}${features.pan ? "use the middle mouse button to pan" : ""}` || undefined}
+        onDragOver={(event) => { if (features.placeTokens) event.preventDefault(); }}
         onDrop={handleDrop}
-        style={isLobbyMode ? undefined : { position: "absolute", inset: 0, zIndex: 0 }}
       >
         <Stage
           ref={stageRef}
@@ -480,6 +491,7 @@ export default function MapEditing({
                 }
                 isLocked={Boolean(item.isLocked)}
                 draggable={canModifyItem(item)}
+                canTransform={canTransformItem(item)}
                 onSelect={() => handleAssetClick(item.instanceId)}
                 onUpdateAsset={handleUpdateAsset}
               />

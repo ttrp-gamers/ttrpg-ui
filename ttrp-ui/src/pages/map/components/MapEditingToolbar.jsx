@@ -20,13 +20,13 @@ export default function MapEditingToolbar({
   selectedAsset,
   canModifyItem,
   handleChangeOrder,
+  features,
 }) {
   return (
     <div
-      className={isLobbyMode ? "lobby-map-controls" : undefined}
-      style={isLobbyMode ? undefined : { top: 10, right: 10, zIndex: 10, position: "relative" }}
+      className={`map-editor-controls${isLobbyMode ? " lobby-map-controls" : ""}`}
     >
-      {isLobbyMode && (
+      {features.zoom && (
         <div className="lobby-map-zoom-controls" role="group" aria-label="Map zoom controls">
           <button type="button" onClick={() => changeZoom(-zoomStep)} disabled={zoom <= minZoom} aria-label="Zoom out">
             −
@@ -68,7 +68,7 @@ export default function MapEditingToolbar({
           {isDeleteMode ? "Delete Mode: ON (Click asset)" : "Delete Mode"}
         </button>
       )}
-      {!isLobbyMode && (
+      {features.lockAssets && (
         <button
           className={isLockMode ? "btn btn-primary" : "btn btn-outline-primary"}
           onClick={() => {
@@ -81,7 +81,7 @@ export default function MapEditingToolbar({
           {isLockMode ? "Lock Mode: ON (Click asset)" : "Lock Mode"}
         </button>
       )}
-      {selectedAsset && canModifyItem(selectedAsset) && !isDeleteMode && !isLockMode && (
+      {features.reorderAssets && selectedAsset && canModifyItem(selectedAsset) && !isDeleteMode && !isLockMode && (
         <>
           <button
             className="btn btn-secondary"
