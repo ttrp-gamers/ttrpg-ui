@@ -4,8 +4,11 @@ import useImage from "use-image";
 import { useMapState } from "./../helper/useMapState";
 import { getContrastingTokenFrameColor } from "../helper/tokenFrameColor";
 import { MapService } from "../../../services/MapService";
+import { resolveMapAssetUrl } from "../../../services/MapAssetService";
 import MapBackground from "./MapBackground";
 import PlacedAsset from "./PlacedAsset";
+import MapEditingToolbar from "./MapEditingToolbar";
+import MapDeleteConfirmation from "./MapDeleteConfirmation";
 import "../Map.css";
 
 const MIN_MAP_ZOOM = 0.5;
@@ -41,9 +44,8 @@ export default function MapEditing({
   const canvasContainerRef = useRef(null);
   const panPointerRef = useRef(null);
   const resolvedMapState = sharedMapState === undefined ? mapState : sharedMapState;
-  const BACKEND_BASE_URL = "http://localhost:8080";
   const fullImageUrl = resolvedMapState?.backgroundPath
-    ? `${BACKEND_BASE_URL}${resolvedMapState.backgroundPath}`
+    ? resolveMapAssetUrl(resolvedMapState.backgroundPath)
     : null;
   const [mapImage] = useImage(fullImageUrl || "", "anonymous");
 
@@ -403,98 +405,29 @@ export default function MapEditing({
 
   return (
     <div onMouseDown={handleOutsideClick}>
-      <div
-        className={isLobbyMode ? "lobby-map-controls" : undefined}
-        style={isLobbyMode ? undefined : { top: 10, right: 10, zIndex: 10, position: "relative" }}
-      >
-        {isLobbyMode && (
-          <div className="lobby-map-zoom-controls" role="group" aria-label="Map zoom controls">
-            <button type="button" onClick={() => changeZoom(-MAP_ZOOM_STEP)} disabled={zoom <= MIN_MAP_ZOOM} aria-label="Zoom out">
-              −
-            </button>
-            <span aria-live="polite">{Math.round(zoom * 100)}%</span>
-            <button type="button" onClick={() => changeZoom(MAP_ZOOM_STEP)} disabled={zoom >= MAX_MAP_ZOOM} aria-label="Zoom in">
-              +
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setZoom(1);
-                setPanOffset({ x: 0, y: 0 });
-              }}
-              disabled={zoom === 1 && panOffset.x === 0 && panOffset.y === 0}
-            >
-              Reset
-            </button>
-          </div>
-        )}
-        <button
-          className="btn btn-success"
-          onClick={handleSaveMapState}
-          disabled={saving || !resolvedMapState}
-          style={{ marginLeft: "8px" }}
-        >
-          {saving ? "Saving..." : isLobbyMode ? "Save and Sync" : "Save State"}
-        </button>
-        {canUseDeleteMode && (
-          <button
-            className={isDeleteMode ? "btn btn-danger" : "btn btn-outline-danger"}
-            onClick={() => {
-              setIsDeleteMode((prev) => !prev);
-              setIsLockMode(false);
-              setSelectedInstanceId(null);
-            }}
-            style={{ marginLeft: "8px" }}
-          >
-            {isDeleteMode ? "Delete Mode: ON (Click asset)" : "Delete Mode"}
-          </button>
-        )}
-        {!isLobbyMode && (
-          <button
-            className={isLockMode ? "btn btn-primary" : "btn btn-outline-primary"}
-            onClick={() => {
-              setIsLockMode((prev) => !prev);
-              setIsDeleteMode(false);
-              setSelectedInstanceId(null);
-            }}
-            style={{ marginLeft: "8px" }}
-          >
-            {isLockMode ? "Lock Mode: ON (Click asset)" : "Lock Mode"}
-          </button>
-        )}
-        {selectedAsset && canModifyItem(selectedAsset) && !isDeleteMode && !isLockMode && (
-          <>
-            <button
-              className="btn btn-secondary"
-              onClick={() => handleChangeOrder("front")}
-              style={{ marginLeft: "8px" }}
-            >
-              Bring to Front
-            </button>
-            <button
-              className="btn btn-outline-secondary"
-              onClick={() => handleChangeOrder("forward")}
-              style={{ marginLeft: "4px" }}
-            >
-              Bring Forward
-            </button>
-            <button
-              className="btn btn-outline-secondary"
-              onClick={() => handleChangeOrder("backward")}
-              style={{ marginLeft: "4px" }}
-            >
-              Send Backward
-            </button>
-            <button
-              className="btn btn-secondary"
-              onClick={() => handleChangeOrder("back")}
-              style={{ marginLeft: "4px" }}
-            >
-              Send to Back
-            </button>
-          </>
-        )}
-      </div>
+      <MapEditingToolbar
+        isLobbyMode={isLobbyMode}
+        zoom={zoom}
+        minZoom={MIN_MAP_ZOOM}
+        maxZoom={MAX_MAP_ZOOM}
+        zoomStep={MAP_ZOOM_STEP}
+        panOffset={panOffset}
+        changeZoom={changeZoom}
+        setZoom={setZoom}
+        setPanOffset={setPanOffset}
+        saving={saving}
+        resolvedMapState={resolvedMapState}
+        handleSaveMapState={handleSaveMapState}
+        canUseDeleteMode={canUseDeleteMode}
+        isDeleteMode={isDeleteMode}
+        setIsDeleteMode={setIsDeleteMode}
+        setIsLockMode={setIsLockMode}
+        setSelectedInstanceId={setSelectedInstanceId}
+        isLockMode={isLockMode}
+        selectedAsset={selectedAsset}
+        canModifyItem={canModifyItem}
+        handleChangeOrder={handleChangeOrder}
+      />
 
       <div
         ref={canvasContainerRef}
@@ -555,58 +488,11 @@ export default function MapEditing({
         </Stage>
       </div>
       {assetPendingDelete && (
-        <div
-          className="map-delete-confirm-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setAssetPendingDelete(null);
-          }}
-        >
-          <section
-            className="map-delete-confirm-dialog"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="map-delete-confirm-title"
-            aria-describedby="map-delete-confirm-description"
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                setAssetPendingDelete(null);
-              } else if (event.key === "Tab") {
-                const buttons = event.currentTarget.querySelectorAll("button:not(:disabled)");
-                const firstButton = buttons[0];
-                const lastButton = buttons[buttons.length - 1];
-                if (event.shiftKey && document.activeElement === firstButton) {
-                  event.preventDefault();
-                  lastButton.focus();
-                } else if (!event.shiftKey && document.activeElement === lastButton) {
-                  event.preventDefault();
-                  firstButton.focus();
-                }
-              }
-            }}
-          >
-            <h2 id="map-delete-confirm-title">Remove from map?</h2>
-            <p id="map-delete-confirm-description">
-              <strong>{assetPendingDelete.name || "This item"}</strong> will be removed from this map.
-            </p>
-            <div className="map-delete-confirm-actions">
-              <button
-                type="button"
-                className="btn btn-outline-secondary"
-                onClick={() => setAssetPendingDelete(null)}
-                autoFocus
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn btn-danger"
-                onClick={handleConfirmDelete}
-              >
-                Remove from map
-              </button>
-            </div>
-          </section>
-        </div>
+        <MapDeleteConfirmation
+          asset={assetPendingDelete}
+          onCancel={() => setAssetPendingDelete(null)}
+          onConfirm={handleConfirmDelete}
+        />
       )}
     </div>
   );

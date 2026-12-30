@@ -1,6 +1,9 @@
 import axios from "axios";
 
-const API_BASE_URL = 'http://localhost:8080/api';
+export const BACKEND_BASE_URL = (
+  import.meta.env.VITE_BACKEND_BASE_URL || "http://localhost:8080"
+).replace(/\/+$/, "");
+const API_BASE_URL = `${BACKEND_BASE_URL}/api`;
 
 export const getAccessToken = () => {
   const token = localStorage.getItem("accessToken");

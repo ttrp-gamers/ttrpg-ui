@@ -2,6 +2,7 @@ import { useRef, useEffect } from "react";
 import { Circle, Group, Image, Transformer } from "react-konva";
 import useImage from "use-image";
 import { resolveTokenImageUrl } from "../../../services/TokenImageService";
+import { resolveMapAssetUrl } from "../../../services/MapAssetService";
 
 const TOKEN_FRAME_COLOR = "#98643b";
 const TOKEN_BACKGROUND_COLOR = "#24130d";
@@ -19,25 +20,15 @@ export default function PlacedAsset({
   onSelect,
   onUpdateAsset,
 }) {
-  const BACKEND_BASE_URL = "http://localhost:8080";
   const shapeRef = useRef();
   const trRef = useRef();
 
-  const formattedPath = item.tokenUrl
+  const imageUrl = item.tokenUrl
     ? resolveTokenImageUrl(item.tokenUrl)
     : item.assetPath
-    ? item.assetPath.startsWith("/")
-      ? item.assetPath
-      : `/${item.assetPath}`
-    : "";
-
-  const [image] = useImage(
-    formattedPath
-      ? formattedPath.startsWith("http")
-        ? formattedPath
-        : `${BACKEND_BASE_URL}${formattedPath}`
-      : ""
-  );
+      ? resolveMapAssetUrl(item.assetPath.startsWith("/") ? item.assetPath : `/${item.assetPath}`)
+      : "";
+  const [image] = useImage(imageUrl);
 
   const widthInCells = item.widthInCells || 4;
   const heightInCells = item.heightInCells || 4;

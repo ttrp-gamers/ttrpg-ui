@@ -1,6 +1,5 @@
 import { useState } from "react";
-
-const BACKEND_BASE_URL = "http://localhost:8080";
+import { resolveMapAssetUrl } from "../../../services/MapAssetService";
 
 export default function ObjectPalette({ objects, onSelect }) {
   const [activeCategory, setActiveCategory] = useState(null);
@@ -41,7 +40,7 @@ export default function ObjectPalette({ objects, onSelect }) {
         {grouped[current].map((obj) => (
           <img
             key={obj.id}
-            src={`${BACKEND_BASE_URL}${obj.assetPath}`}
+            src={resolveMapAssetUrl(obj.assetPath)}
             alt={obj.name}
             title={obj.name}
             width={48}

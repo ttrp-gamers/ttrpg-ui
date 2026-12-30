@@ -1,6 +1,6 @@
 import { Client } from "@stomp/stompjs";
 import type { IMessage, StompSubscription } from "@stomp/stompjs";
-import { getAccessToken } from "./Api";
+import { BACKEND_BASE_URL, getAccessToken } from "./Api";
 
 export type SocketEvent = { source: string; body: unknown };
 export type UserQueueNames = "presence" | "invites" | "errors";
@@ -14,7 +14,10 @@ interface Watcher {
   subscription: StompSubscription | null;
 }
 
-const WS_URL = "ws://localhost:8080/ws";
+const socketUrl = new URL(BACKEND_BASE_URL);
+socketUrl.protocol = socketUrl.protocol === "https:" ? "wss:" : "ws:";
+socketUrl.pathname = `${socketUrl.pathname.replace(/\/+$/, "")}/ws`;
+const WS_URL = socketUrl.toString();
 const USER_QUEUES: UserQueueNames[] = ["presence", "invites", "errors"];
 
 const eventListeners = new Set<EventListener>();
