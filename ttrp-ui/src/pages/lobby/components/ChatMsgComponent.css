@@ -24,7 +24,7 @@
 
 .chat-msg--dice {
     text-align: left;
-    border-left: 3px solid var(--lobby-icon-gold, #c89b3c);
+    border-left: 3px solid var(--lobby-icon-gold);
     background-color: rgba(200, 155, 60, 0.1);
 }
 
@@ -36,7 +36,7 @@
 }
 
 .chat-msg__flare-tag {
-    color: var(--lobby-icon-gold, #c89b3c);
+    color: var(--lobby-icon-gold);
     font-weight: 600;
 }
 

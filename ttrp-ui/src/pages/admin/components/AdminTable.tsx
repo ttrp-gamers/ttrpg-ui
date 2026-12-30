@@ -47,36 +47,38 @@ export const AdminTable: React.FC = () => {
                               onChange={setQuery}
             ></UserQueryBuilder>
 
-            <table className="user-list-table">
-                <thead className="user-list-thead">
-                <tr>
-                    <th>ID</th>
-                    <th>Username</th>
-                    <th>Email</th>
-                    <th>Role</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                </tr>
-                </thead>
+            <div className="admin-table-scroll">
+                <table className="user-list-table">
+                    <thead className="user-list-thead">
+                    <tr>
+                        <th>ID</th>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                    </thead>
 
-                <tbody className="user-list-tbody">
-                {
-                    users.length > 0 ? (
-                        users.map((user) => (
-                            <UserRow
-                                key={user.id}
-                                user={user}
-                                onEdit={(u) => setEditingUser(u)}
-                            />
-                        ))
-                    ) : (
-                        <tr>
-                            <td colSpan={6} style={{ textAlign: 'center' }}>No users found matching your query.</td>
-                        </tr>
-                    )
-                }
-                </tbody>
-            </table>
+                    <tbody className="user-list-tbody">
+                    {
+                        users.length > 0 ? (
+                            users.map((user) => (
+                                <UserRow
+                                    key={user.id}
+                                    user={user}
+                                    onEdit={(u) => setEditingUser(u)}
+                                />
+                            ))
+                        ) : (
+                            <tr>
+                                <td colSpan={6} className="admin-table-empty">No users found matching your query.</td>
+                            </tr>
+                        )
+                    }
+                    </tbody>
+                </table>
+            </div>
 
             {editingUser && (
                 <UserDetailModal

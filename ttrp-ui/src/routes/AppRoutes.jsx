@@ -10,6 +10,7 @@ import Admin from "../pages/admin/Admin.tsx";
 import Map from "../pages/map/Map.jsx";
 import Lobby from "../pages/lobby/Lobby.tsx";
 import LobbyPlayers from "../pages/lobby/lobbyTabs/LobbyPlayers.jsx";
+import LobbyCharacters from "../pages/lobby/lobbyTabs/LobbyCharacters.tsx";
 
 export default function AppRoutes() {
   return (
@@ -31,7 +32,7 @@ export default function AppRoutes() {
           <Route index element={<Navigate to="players" replace />} />
           <Route path="players" element={<LobbyPlayers />} />
 
-          <Route path="characters" element={<Character />} />
+          <Route path="characters" element={<LobbyCharacters />} />
           <Route path="map" element={<Map />} />
         </Route>
       </Route>

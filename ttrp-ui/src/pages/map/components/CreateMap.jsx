@@ -44,7 +44,15 @@ export default function CreateMap({ onMapCreated }) {
   };
 
   return (
-    <div className="card">
+    <div
+      className="card map-create-controls"
+      style={{
+        padding: "16px",
+        border: "1px solid #ccc",
+        marginBottom: "16px",
+        color: "#f5e6c8",
+      }}
+    >
       <div className="card-body">
         <h5 className="card-title">Create New Map</h5>
 

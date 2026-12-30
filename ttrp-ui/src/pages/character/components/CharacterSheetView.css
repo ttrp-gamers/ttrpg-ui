@@ -1,0 +1,135 @@
+.character-sheet-view {
+  color: var(--lobby-text, #f3ece2);
+}
+
+.character-sheet-readonly {
+  color: #d3b88a;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.character-sheet-card {
+  border: 1px solid #735638;
+  border-radius: 0.75rem;
+  background: linear-gradient(145deg, #332319, #1d1510);
+  box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.25);
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.character-sheet-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border-bottom: 1px solid #735638;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.25rem;
+}
+
+.character-sheet-token {
+  width: 4.5rem;
+  height: 4.5rem;
+  flex: 0 0 auto;
+}
+
+.character-sheet-eyebrow {
+  color: #d3b88a;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  margin: 0 0 0.25rem;
+  text-transform: uppercase;
+}
+
+.character-sheet-header h1 {
+  color: #fff3d4;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.character-sheet-hp {
+  display: flex;
+  flex-direction: column;
+  min-width: max-content;
+  text-align: right;
+}
+
+.character-sheet-hp strong {
+  color: #f0c36d;
+  font-size: 1.4rem;
+}
+
+.character-sheet-hp span {
+  color: #c9b9a2;
+  font-size: 0.75rem;
+}
+
+.character-sheet-section {
+  margin: 1.5rem 0;
+}
+
+.character-sheet-section h3 {
+  border-bottom: 1px solid #735638;
+  color: #e6c27b;
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  margin: 0 0 0.75rem;
+  padding-bottom: 0.4rem;
+  text-transform: uppercase;
+}
+
+.character-sheet-grid {
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.character-sheet-value {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid rgba(197, 158, 103, 0.35);
+  border-radius: 0.4rem;
+  background: rgba(15, 10, 7, 0.38);
+  overflow-wrap: anywhere;
+}
+
+.character-sheet-value strong {
+  color: #d3b88a;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.character-sheet-value span {
+  color: #fff8eb;
+  white-space: pre-wrap;
+}
+
+.character-sheet-value small {
+  color: #c9b9a2;
+  white-space: pre-wrap;
+}
+
+.character-sheet-notes {
+  color: #fff8eb;
+  margin: 0;
+  min-height: 3rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 575px) {
+  .character-sheet-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .character-sheet-hp {
+    margin-left: calc(4.5rem + 1rem);
+    text-align: left;
+  }
+}

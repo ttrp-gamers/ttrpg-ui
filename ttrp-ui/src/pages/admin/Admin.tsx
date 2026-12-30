@@ -13,7 +13,7 @@ export default function Admin(){
     }
 
     return (
-    <div className="admin_panel">
+    <div className="admin-page">
         <AdminTable />
     </div>
     );

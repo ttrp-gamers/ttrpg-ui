@@ -1,37 +1,18 @@
-/* ==========================================
-   Admin Panel & Table Styles
-   ========================================== */
-
-.admin_panel {
-    padding: 24px;
-    background-color: #ffffff;
-    border-radius: 12px;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
-    max-width: 1200px;
-    margin: 20px auto;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-}
-
-.admin_panel h2 {
-    margin-top: 0;
-    margin-bottom: 20px;
-    font-size: 24px;
-    font-weight: 700;
-    color: #1e293b;
+.admin-table-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--lobby-panel-border);
+    border-radius: 0.6rem;
 }
 
 .user-list-table {
     width: 100%;
+    min-width: 640px;
     border-collapse: collapse;
-    background-color: #ffffff;
-    border-radius: 8px;
-    overflow: hidden;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-    border: 1px solid #e2e8f0;
+    background: rgba(25, 14, 8, 0.55);
 }
 
 .user-list-thead {
-    background-color: #f1f5f9;
+    background: linear-gradient(90deg, #422719, #261912);
 }
 
 .user-list-thead th {
@@ -39,15 +20,15 @@
     text-align: left;
     font-size: 13px;
     font-weight: 600;
-    color: #475569;
+    color: var(--gold-light);
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    border-bottom: 1px solid #cbd5e1;
+    border-bottom: 1px solid rgba(246, 198, 107, 0.4);
 }
 
 .user-list-tbody tr {
     transition: background-color 0.15s ease;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid rgba(152, 100, 59, 0.25);
 }
 
 .user-list-tbody tr:last-child {
@@ -55,29 +36,21 @@
 }
 
 .user-list-tbody tr:hover {
-    background-color: #f8fafc;
+    background-color: rgba(112, 68, 38, 0.28);
 }
 
 .user-list-tbody td {
     padding: 14px 16px;
     font-size: 14px;
-    color: #334155;
+    color: var(--text);
     vertical-align: middle;
 }
 
-/* Action button style inside table rows */
 .user-list-tbody td button {
-    padding: 6px 12px;
-    background-color: #3b82f6;
-    color: #ffffff;
-    border: none;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background-color 0.2s;
+    padding: 0.4rem 0.8rem;
 }
 
-.user-list-tbody td button:hover {
-    background-color: #2563eb;
+.admin-table-empty {
+    color: var(--muted) !important;
+    text-align: center;
 }

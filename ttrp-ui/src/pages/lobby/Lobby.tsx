@@ -1,5 +1,6 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate, useParams } from "react-router-dom";
+import type { CharacterResponse } from "../../services/CharacterService";
 import { Socket } from "../../services/Socket";
 import { LobbyChatComponent } from "./components/LobbyChatComponent";
 import "./Lobby.css";
@@ -11,9 +12,14 @@ interface LobbyPageProps {
 export default function LobbyPage({ currentUserId }: LobbyPageProps) {
     const { lobbyId: rawLobbyId } = useParams<{ lobbyId: string }>();
     const navigate = useNavigate();
+    const [lastViewedCharacter, setLastViewedCharacter] = useState<CharacterResponse | null>(null);
 
     const parsedId = rawLobbyId ? Number(rawLobbyId) : NaN;
     const lobbyId = Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null;
+
+    useEffect(() => {
+        setLastViewedCharacter(null);
+    }, [lobbyId]);
 
     useEffect(() => {
         if (lobbyId === null) return;
@@ -131,7 +137,12 @@ export default function LobbyPage({ currentUserId }: LobbyPageProps) {
 
             {/* Sub-page outlet for the active tab */}
             <main className="lobby-main">
-                <Outlet context={{ lobbyId, currentUserId }} />
+                <Outlet context={{
+                    lobbyId,
+                    currentUserId,
+                    lastViewedCharacter,
+                    setLastViewedCharacter,
+                }} />
             </main>
 
             {/* Persistent right-hand chat */}

@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { MapService } from "../../../services/MapService";
 
 export function useMapState() {
   const [mapState, setMapState] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const fetchMapState = async (mapName) => {
+  const fetchMapState = useCallback(async (mapName) => {
     const trimmedName = mapName.trim();
     if (!trimmedName) {
       alert("Please enter a map name to load.");
@@ -25,9 +25,9 @@ export function useMapState() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const clearMapState = () => setMapState(null);
+  const clearMapState = useCallback(() => setMapState(null), []);
 
   return { mapState, loading, fetchMapState, clearMapState };
 }
