@@ -177,7 +177,7 @@ export default function MapEditing({
       );
 
       const loadedAssets = sortedObjects.map((obj, index) => ({
-        instanceId: obj.instanceId || `asset-${obj.id || obj.assetId || index}`,
+        instanceId: obj.instanceId || `asset-${index}`,
         assetId: obj.assetId || obj.id || obj.asset?.id,
         name: obj.name || "Asset",
         assetPath: obj.assetPath || obj.backgroundPath,
