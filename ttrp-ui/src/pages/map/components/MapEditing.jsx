@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { Stage, Layer, Line } from "react-konva";
 import useImage from "use-image";
 import { useMapState } from "./../helper/useMapState";
@@ -36,6 +36,7 @@ export default function MapEditing({
   const [isLockMode, setIsLockMode] = useState(false);
   const [isDeleteMode, setIsDeleteMode] = useState(false);
   const [assetPendingDelete, setAssetPendingDelete] = useState(null);
+  const [tokenContextMenu, setTokenContextMenu] = useState(null);
   const [zoom, setZoom] = useState(1);
   const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
@@ -266,20 +267,20 @@ export default function MapEditing({
     if (isLobbyMode) onStateChange?.(updated);
   };
 
-  const canModifyItem = (item) => {
+  const canModifyItem = useCallback((item) => {
     if (!item) return false;
     if (item.tokenType) {
       return features.moveTokens && item.ownerUserId === currentUserId;
     }
     return features.editAssets && canEditAll;
-  };
-  const canDeleteItem = (item) => {
+  }, [canEditAll, currentUserId, features.editAssets, features.moveTokens]);
+  const canDeleteItem = useCallback((item) => {
     if (!item) return false;
     if (item.tokenType) {
       return features.deleteTokens && canModifyItem(item);
     }
     return features.editAssets && canEditAll;
-  };
+  }, [canEditAll, canModifyItem, features.deleteTokens, features.editAssets]);
   const canTransformItem = (item) => (
     item?.tokenType
       ? features.transformTokens && canModifyItem(item)
@@ -319,11 +320,6 @@ export default function MapEditing({
     );
     setPlacedAssets(updated);
     if (isLobbyMode) onStateChange?.(updated);
-    if (!canEditAll && !updated.some((asset) =>
-      asset.tokenType === "CHARACTER" && asset.ownerUserId === currentUserId,
-    )) {
-      setIsDeleteMode(false);
-    }
     if (selectedInstanceId === assetPendingDelete.instanceId) {
       setSelectedInstanceId(null);
     }
@@ -348,6 +344,109 @@ export default function MapEditing({
 
   const selectedAsset = placedAssets.find((item) => item.instanceId === selectedInstanceId);
   const canUseDeleteMode = placedAssets.some(canDeleteItem);
+  const canDuplicateSelected = Boolean(
+    isLobbyMode &&
+    selectedAsset?.tokenType &&
+    canModifyItem(selectedAsset) &&
+    !selectedAsset.isLocked,
+  );
+  const handleDuplicateToken = useCallback((sourceAsset) => {
+    if (
+      !isLobbyMode ||
+      !sourceAsset?.tokenType ||
+      !canModifyItem(sourceAsset) ||
+      sourceAsset.isLocked
+    ) return;
+
+    const widthInCells = sourceAsset.widthInCells || 1;
+    const maxGridX = Math.max(0, columns - widthInCells);
+    const nextGridX = sourceAsset.gridX < maxGridX
+      ? sourceAsset.gridX + 1
+      : Math.max(0, sourceAsset.gridX - 1);
+    let duplicateNumber = 1;
+    while (placedAssets.some((item) => item.instanceId === `duplicate-${duplicateNumber}`)) {
+      duplicateNumber += 1;
+    }
+    const next = [
+      ...placedAssets,
+      {
+        ...sourceAsset,
+        instanceId: `duplicate-${duplicateNumber}`,
+        gridX: nextGridX,
+        zIndex: placedAssets.reduce((max, item) => Math.max(max, item.zIndex ?? 0), -1) + 1,
+      },
+    ];
+    setPlacedAssets(next);
+    setSelectedInstanceId(`duplicate-${duplicateNumber}`);
+    setTokenContextMenu(null);
+    onStateChange?.(next);
+  }, [
+    canModifyItem,
+    columns,
+    isLobbyMode,
+    onStateChange,
+    placedAssets,
+    setPlacedAssets,
+  ]);
+
+  const handleTokenContextMenu = (event, item) => {
+    if (!isLobbyMode || !item?.tokenType) return;
+    const canDuplicate = canModifyItem(item) && !item.isLocked;
+    const canDelete = canDeleteItem(item);
+    if (!canDuplicate && !canDelete) return;
+
+    event.evt.preventDefault();
+    setSelectedInstanceId(item.instanceId);
+    setTokenContextMenu({
+      instanceId: item.instanceId,
+      x: event.evt.clientX,
+      y: event.evt.clientY,
+    });
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape" && tokenContextMenu) {
+        setTokenContextMenu(null);
+        return;
+      }
+
+      if (
+        event.defaultPrevented ||
+        event.altKey ||
+        event.metaKey ||
+        assetPendingDelete ||
+        (event.target instanceof Element &&
+          event.target.closest("input, textarea, select, button, a, [contenteditable='true']"))
+      ) {
+        return;
+      }
+
+      if (event.ctrlKey && event.key.toLowerCase() === "d" && canDuplicateSelected) {
+        event.preventDefault();
+        handleDuplicateToken(selectedAsset);
+      } else if (
+        isLobbyMode &&
+        event.key === "Delete" &&
+        selectedAsset &&
+        canDeleteItem(selectedAsset)
+      ) {
+        event.preventDefault();
+        setAssetPendingDelete(selectedAsset);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [
+    assetPendingDelete,
+    canDuplicateSelected,
+    canDeleteItem,
+    handleDuplicateToken,
+    isLobbyMode,
+    selectedAsset,
+    tokenContextMenu,
+  ]);
 
   const handleDrop = (event) => {
     event.preventDefault();
@@ -409,6 +508,7 @@ export default function MapEditing({
   };
 
   const handleOutsideClick = (e) => {
+    setTokenContextMenu(null);
     if (!e.target.closest("button") && !e.target.closest(".konvajs-content")) {
       setSelectedInstanceId(null);
     }
@@ -493,12 +593,54 @@ export default function MapEditing({
                 draggable={canModifyItem(item)}
                 canTransform={canTransformItem(item)}
                 onSelect={() => handleAssetClick(item.instanceId)}
+                onContextMenu={(event) => handleTokenContextMenu(event, item)}
                 onUpdateAsset={handleUpdateAsset}
               />
             ))}
           </Layer>
         </Stage>
       </div>
+      {tokenContextMenu && (() => {
+        const contextAsset = placedAssets.find(
+          (item) => item.instanceId === tokenContextMenu.instanceId,
+        );
+        if (!contextAsset) return null;
+        const canDuplicate = canModifyItem(contextAsset) && !contextAsset.isLocked;
+        const canDelete = canDeleteItem(contextAsset);
+        const left = Math.max(8, Math.min(tokenContextMenu.x, window.innerWidth - 200));
+        const top = Math.max(8, Math.min(tokenContextMenu.y, window.innerHeight - 100));
+        return (
+          <div
+            className="map-token-context-menu"
+            role="menu"
+            aria-label={`${contextAsset.name || "Token"} actions`}
+            style={{ left, top }}
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            {canDuplicate && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => handleDuplicateToken(contextAsset)}
+              >
+                Duplicate Token
+              </button>
+            )}
+            {canDelete && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setAssetPendingDelete(contextAsset);
+                  setTokenContextMenu(null);
+                }}
+              >
+                Remove from map
+              </button>
+            )}
+          </div>
+        );
+      })()}
       {assetPendingDelete && (
         <MapDeleteConfirmation
           asset={assetPendingDelete}

@@ -55,7 +55,7 @@ export default function MapEditingToolbar({
       >
         {saving ? "Saving..." : isLobbyMode ? "Save and Sync" : "Save State"}
       </button>
-      {canUseDeleteMode && (
+      {canUseDeleteMode && !isLobbyMode && (
         <button
           className={isDeleteMode ? "btn btn-danger" : "btn btn-outline-danger"}
           onClick={() => {

@@ -19,6 +19,7 @@ export default function PlacedAsset({
   isLocked = false,
   canTransform = true,
   onSelect,
+  onContextMenu,
   onUpdateAsset,
 }) {
   const shapeRef = useRef();
@@ -108,6 +109,7 @@ export default function PlacedAsset({
     draggable: draggable && !isLocked,
     onClick: onSelect,
     onTap: onSelect,
+    onContextMenu,
     onDragEnd: handleDragEnd,
     onTransformEnd: handleTransformEnd,
   };

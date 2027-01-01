@@ -299,6 +299,39 @@
   text-align: center;
 }
 
+.map-token-context-menu {
+  position: fixed;
+  z-index: 1100;
+  display: grid;
+  min-width: 12rem;
+  padding: 0.35rem;
+  border: 1px solid var(--bronze);
+  border-radius: 0.5rem;
+  background: linear-gradient(145deg, #382014, #1d1510);
+  box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.55);
+}
+
+.map-token-context-menu button {
+  padding: 0.5rem 0.65rem;
+  border: 0;
+  border-radius: 0.3rem;
+  background: transparent;
+  color: var(--gold-light);
+  text-align: left;
+  cursor: pointer;
+}
+
+.map-token-context-menu button:hover,
+.map-token-context-menu button:focus-visible {
+  background: var(--wood-light);
+  color: #fff8e9;
+  outline: none;
+}
+
+.map-token-context-menu button + button {
+  border-top: 1px solid rgba(177, 123, 67, 0.45);
+}
+
 .map-delete-confirm-backdrop {
   position: fixed;
   inset: 0;
